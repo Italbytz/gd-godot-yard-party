@@ -13,6 +13,14 @@ const PLAYER_COLORS: Array[Color] = [
 var _sim: BumperBallsSim
 var _ball_nodes: Dictionary = {} # id -> MeshInstance3D
 var _ball_rotations: Dictionary = {} # id -> Basis
+var _char_nodes: Dictionary = {} # id -> Node3D
+
+const CHAR_SCENES := [
+	preload("res://assets/kenney_3d/character-a.glb"),
+	preload("res://assets/kenney_3d/character-b.glb"),
+	preload("res://assets/kenney_3d/character-c.glb"),
+	preload("res://assets/kenney_3d/character-d.glb"),
+]
 var _camera: Camera3D
 var _shake_intensity := 0.0
 
@@ -99,8 +107,11 @@ func _setup_camera() -> void:
 func _create_player_nodes() -> void:
 	for child in _ball_nodes.values():
 		child.queue_free()
+	for child in _char_nodes.values():
+		child.queue_free()
 	_ball_nodes.clear()
 	_ball_rotations.clear()
+	_char_nodes.clear()
 
 	for id in _sim.balls:
 		var ball_data: BumperBallsSim.Ball = _sim.balls[id]
@@ -115,31 +126,32 @@ func _create_player_nodes() -> void:
 		node.mesh = sphere
 
 		var mat := StandardMaterial3D.new()
-		mat.albedo_color = color
-		mat.roughness = 0.2
-		mat.metallic = 0.4
+		mat.albedo_color = Color(color.r, color.g, color.b, 0.44)
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.roughness = 0.15
+		mat.metallic = 0.25
 		mat.rim_enabled = true
-		mat.rim = 0.6
+		mat.rim = 0.75
 		node.material_override = mat
-
-		# Kleines Visier / Gesichtspunkt für Blickrichtung
-		var visor := MeshInstance3D.new()
-		var visor_mesh := SphereMesh.new()
-		visor_mesh.radius = ball_data.radius * 0.25
-		visor_mesh.height = ball_data.radius * 0.5
-		visor.mesh = visor_mesh
-		visor.position = Vector3(0, ball_data.radius * 0.2, -ball_data.radius * 0.85)
-		var v_mat := StandardMaterial3D.new()
-		v_mat.albedo_color = Color(0.1, 0.1, 0.15)
-		v_mat.emission_enabled = true
-		v_mat.emission = Color.WHITE
-		v_mat.emission_energy_multiplier = 0.5
-		visor.material_override = v_mat
-		node.add_child(visor)
 
 		add_child(node)
 		_ball_nodes[id] = node
 		_ball_rotations[id] = Basis()
+
+		var char_scene: PackedScene = CHAR_SCENES[(id - 1) % CHAR_SCENES.size()]
+		var cnode := char_scene.instantiate() as Node3D
+		if cnode:
+			var sc := ball_data.radius * 0.68
+			cnode.scale = Vector3(sc, sc, sc)
+			var anim := cnode.find_child("AnimationPlayer", true, false) as AnimationPlayer
+			if anim:
+				for an in ["idle", "walk"]:
+					if anim.has_animation(an):
+						anim.get_animation(an).loop_mode = Animation.LOOP_LINEAR
+				if anim.has_animation("idle"):
+					anim.play("idle")
+			add_child(cnode)
+			_char_nodes[id] = cnode
 
 
 func _process(delta: float) -> void:
@@ -162,6 +174,18 @@ func _process(delta: float) -> void:
 			var roll_angle := (data.vel.length() / data.radius) * delta
 			_ball_rotations[id] = _ball_rotations[id].rotated(roll_axis, roll_angle)
 			node.transform.basis = _ball_rotations[id]
+
+		var cnode: Node3D = _char_nodes.get(id)
+		if cnode:
+			cnode.position = Vector3(data.pos.x, target_y - data.radius * 0.52, data.pos.y)
+			if data.vel.length_squared() > 0.04:
+				var target_yaw := atan2(data.vel.x, data.vel.y)
+				cnode.rotation.y = lerp_angle(cnode.rotation.y, target_yaw, clampf(delta * 10.0, 0.0, 1.0))
+			var anim := cnode.find_child("AnimationPlayer", true, false) as AnimationPlayer
+			if anim:
+				var wanted := "walk" if data.vel.length() > 0.5 else "idle"
+				if anim.has_animation(wanted) and anim.current_animation != wanted:
+					anim.play(wanted, 0.12)
 
 	# Kamera-Shake abklingen
 	if _shake_intensity > 0.0:

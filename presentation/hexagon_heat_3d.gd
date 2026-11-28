@@ -24,6 +24,13 @@ var _sim: HexagonHeatSim
 var _tile_nodes: Array[MeshInstance3D] = []
 var _tile_materials: Array[StandardMaterial3D] = []
 var _player_nodes: Dictionary = {} # id -> Node3D
+
+const CHAR_SCENES := [
+	preload("res://assets/kenney_3d/character-a.glb"),
+	preload("res://assets/kenney_3d/character-b.glb"),
+	preload("res://assets/kenney_3d/character-c.glb"),
+	preload("res://assets/kenney_3d/character-d.glb"),
+]
 var _camera: Camera3D
 var _shake_intensity := 0.0
 
@@ -130,38 +137,37 @@ func _create_player_nodes() -> void:
 
 		var node := Node3D.new()
 
-		# Körper (Kapsel / Zylinder)
-		var body := MeshInstance3D.new()
-		var cap := CapsuleMesh.new()
-		cap.radius = p_data.radius
-		cap.height = p_data.radius * 2.2
-		cap.radial_segments = 24
-		body.mesh = cap
-		body.position.y = p_data.radius * 1.1
-
+		# Farb-Markierungsring unter den Füßen
+		var ring := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = p_data.radius * 1.1
+		cyl.bottom_radius = p_data.radius * 1.15
+		cyl.height = 0.08
+		ring.mesh = cyl
+		ring.position.y = 0.04
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = color
-		mat.roughness = 0.2
-		mat.metallic = 0.3
-		mat.rim_enabled = true
-		mat.rim = 0.5
-		body.material_override = mat
-		node.add_child(body)
+		mat.emission_enabled = true
+		mat.emission = color
+		mat.emission_energy_multiplier = 0.4
+		ring.material_override = mat
+		node.add_child(ring)
 
-		# Visier / Augen zur Erkennung der Blickrichtung
-		var eyes := MeshInstance3D.new()
-		var sphere := SphereMesh.new()
-		sphere.radius = p_data.radius * 0.28
-		sphere.height = p_data.radius * 0.5
-		eyes.mesh = sphere
-		eyes.position = Vector3(0, p_data.radius * 1.5, -p_data.radius * 0.8)
-		var eye_mat := StandardMaterial3D.new()
-		eye_mat.albedo_color = Color.WHITE
-		eye_mat.emission_enabled = true
-		eye_mat.emission = Color.WHITE
-		eye_mat.emission_energy_multiplier = 0.8
-		eyes.material_override = eye_mat
-		node.add_child(eyes)
+		# Kenney Blocky Character
+		var char_scene: PackedScene = CHAR_SCENES[(id - 1) % CHAR_SCENES.size()]
+		var cnode := char_scene.instantiate() as Node3D
+		if cnode:
+			cnode.name = "Char"
+			var sc := p_data.radius * 1.45
+			cnode.scale = Vector3(sc, sc, sc)
+			var anim := cnode.find_child("AnimationPlayer", true, false) as AnimationPlayer
+			if anim:
+				for an in ["idle", "walk"]:
+					if anim.has_animation(an):
+						anim.get_animation(an).loop_mode = Animation.LOOP_LINEAR
+				if anim.has_animation("idle"):
+					anim.play("idle")
+			node.add_child(cnode)
 
 		add_child(node)
 		_player_nodes[id] = node
@@ -198,8 +204,15 @@ func _process(delta: float) -> void:
 		node.position = Vector3(p.pos.x, target_y, p.pos.y)
 
 		if p.alive and p.vel.length_squared() > 0.05:
-			var look_dir := Vector3(p.vel.x, 0, p.vel.y).normalized()
-			node.rotation.y = atan2(-look_dir.x, -look_dir.z)
+			var target_yaw := atan2(p.vel.x, p.vel.y)
+			node.rotation.y = lerp_angle(node.rotation.y, target_yaw, clampf(delta * 12.0, 0.0, 1.0))
+		var cnode := node.get_node_or_null("Char")
+		if cnode:
+			var anim := cnode.find_child("AnimationPlayer", true, false) as AnimationPlayer
+			if anim:
+				var wanted := "walk" if p.vel.length() > 0.4 else "idle"
+				if anim.has_animation(wanted) and anim.current_animation != wanted:
+					anim.play(wanted, 0.12)
 
 	# 3. Kamera-Shake
 	if _shake_intensity > 0.0:
