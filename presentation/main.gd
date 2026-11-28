@@ -10,6 +10,7 @@ const BumperAI = preload("res://core/bumper_ai.gd")
 const HexagonHeatSim = preload("res://core/hexagon_heat_sim.gd")
 const HexagonHeat3D = preload("res://presentation/hexagon_heat_3d.gd")
 const HexagonAI = preload("res://core/hexagon_ai.gd")
+const ArcadeArenaPicker = preload("res://addons/arcade_ui/arcade_arena_picker.gd")
 
 const ArcadeNav = preload("res://addons/arcade_ui/arcade_nav.gd")
 const ArcadeMenuShell = preload("res://addons/arcade_ui/arcade_menu_shell.gd")
@@ -38,6 +39,7 @@ const PLAYER_COLORS := [
 
 var _mode: Mode = Mode.LOBBY
 var _selected_minigame_idx: int = 0
+var _minigame_pool: Array[int] = [0, 1]
 var _party_mix: bool = false
 var _mix_round: int = 0
 var _round_over_shown: bool = false
@@ -59,8 +61,7 @@ var _hud_alert: RichTextLabel
 
 var _ui_shell: ArcadeMenuShell
 var _ui_cards: Array[ArcadePlayerCard] = []
-var _ui_arena_btn: Button
-var _ui_arena_desc: Label
+var _ui_arena_picker: ArcadeArenaPicker
 var _ui_mix_btn: Button
 var _ui_lb_btn: Button
 var _ui_lb_label: Label
@@ -140,21 +141,31 @@ func _setup_ui() -> void:
 	_ui_shell.wire_players_cards(_ui_cards)
 
 	# ARENA (= Minispiel-Auswahl)
-	_ui_arena_btn = Button.new()
-	_ui_arena_btn.custom_minimum_size = Vector2(440, 48)
-	_ui_arena_btn.pressed.connect(func():
-		_selected_minigame_idx = (_selected_minigame_idx + 1) % MINIGAMES.size()
+	_ui_arena_picker = ArcadeArenaPicker.new()
+	_ui_arena_picker.min_enabled = 1
+	var pg_items: Array[Dictionary] = [
+		{"id": "0", "title": MINIGAMES[0]["name"], "subtitle": MINIGAMES[0]["desc"], "tags": ["Physik", "4 Spieler"], "enabled": _minigame_pool.has(0)},
+		{"id": "1", "title": MINIGAMES[1]["name"], "subtitle": MINIGAMES[1]["desc"], "tags": ["Reaktion", "4 Spieler"], "enabled": _minigame_pool.has(1)},
+	]
+	_ui_arena_picker.set_arenas(pg_items)
+	_ui_arena_picker.arena_focused.connect(func(aid: String) -> void:
+		_selected_minigame_idx = int(aid)
 		_update_arena_ui()
 		_update_summary()
 	)
-	_ui_shell.arena_box.add_child(_ui_arena_btn)
-
-	_ui_arena_desc = Label.new()
-	_ui_arena_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_ui_arena_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_ui_arena_desc.custom_minimum_size = Vector2(540, 48)
-	_ui_shell.arena_box.add_child(_ui_arena_desc)
-	_ui_shell.wire_subpage_focus(ArcadeMenuShell.Page.ARENA, [_ui_arena_btn])
+	_ui_arena_picker.pool_changed.connect(func(ids: Array[String]) -> void:
+		_minigame_pool.clear()
+		for s in ids:
+			_minigame_pool.append(int(s))
+		if _minigame_pool.is_empty():
+			_minigame_pool = [0]
+		if not _minigame_pool.has(_selected_minigame_idx):
+			_selected_minigame_idx = _minigame_pool[0]
+		_update_arena_ui()
+		_update_summary()
+	)
+	_ui_shell.arena_box.add_child(_ui_arena_picker)
+	_ui_shell.wire_arena_picker(_ui_arena_picker, ArcadeMenuShell.Page.ARENA)
 
 	# MATCH
 	_ui_mix_btn = Button.new()
@@ -244,11 +255,7 @@ func _cycle_ctrl(i: int) -> void:
 	_update_summary()
 
 func _update_arena_ui() -> void:
-	var g: Dictionary = MINIGAMES[_selected_minigame_idx]
-	if _ui_arena_btn:
-		_ui_arena_btn.text = "◀  MINISPIEL (%d/%d): %s  ▶" % [_selected_minigame_idx + 1, MINIGAMES.size(), g["name"]]
-	if _ui_arena_desc:
-		_ui_arena_desc.text = g["desc"]
+	pass
 
 func _update_match_ui() -> void:
 	if _ui_mix_btn:
