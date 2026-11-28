@@ -11,15 +11,15 @@ const HexagonHeatSim = preload("res://core/hexagon_heat_sim.gd")
 const HexagonHeat3D = preload("res://presentation/hexagon_heat_3d.gd")
 const HexagonAI = preload("res://core/hexagon_ai.gd")
 
-const CouchNav = preload("res://addons/couch_ui/couch_nav.gd")
-const CouchMenuShell = preload("res://addons/couch_ui/couch_menu_shell.gd")
-const CouchPlayerCard = preload("res://addons/couch_ui/couch_player_card.gd")
-const CouchNameModal = preload("res://addons/couch_ui/couch_name_modal.gd")
-const CouchPauseOverlay = preload("res://addons/couch_ui/couch_pause_overlay.gd")
-const CouchMatchOverOverlay = preload("res://addons/couch_ui/couch_match_over_overlay.gd")
-const CouchLeaderboard = preload("res://addons/couch_ui/couch_leaderboard.gd")
-const CouchDefaults = preload("res://addons/couch_ui/couch_defaults.gd")
-const CouchTouchOverlay = preload("res://addons/couch_ui/couch_touch_overlay.gd")
+const ArcadeNav = preload("res://addons/arcade_ui/arcade_nav.gd")
+const ArcadeMenuShell = preload("res://addons/arcade_ui/arcade_menu_shell.gd")
+const ArcadePlayerCard = preload("res://addons/arcade_ui/arcade_player_card.gd")
+const ArcadeNameModal = preload("res://addons/arcade_ui/arcade_name_modal.gd")
+const ArcadePauseOverlay = preload("res://addons/arcade_ui/arcade_pause_overlay.gd")
+const ArcadeMatchOverOverlay = preload("res://addons/arcade_ui/arcade_match_over_overlay.gd")
+const ArcadeLeaderboard = preload("res://addons/arcade_ui/arcade_leaderboard.gd")
+const ArcadeDefaults = preload("res://addons/arcade_ui/arcade_defaults.gd")
+const ArcadeTouchOverlay = preload("res://addons/arcade_ui/arcade_touch_overlay.gd")
 
 enum Mode { LOBBY, BUMPER_BALLS, HEXAGON_HEAT }
 enum CtrlMode { KB_WASD, KB_ARROWS, GP0, GP1, GP2, GP3, AI }
@@ -57,18 +57,18 @@ var _hud_time: Label
 var _hud_status: RichTextLabel
 var _hud_alert: RichTextLabel
 
-var _ui_shell: CouchMenuShell
-var _ui_cards: Array[CouchPlayerCard] = []
+var _ui_shell: ArcadeMenuShell
+var _ui_cards: Array[ArcadePlayerCard] = []
 var _ui_arena_btn: Button
 var _ui_arena_desc: Label
 var _ui_mix_btn: Button
 var _ui_lb_btn: Button
 var _ui_lb_label: Label
-var _ui_pause: CouchPauseOverlay
-var _ui_match_over: CouchMatchOverOverlay
-var _ui_name_modal: CouchNameModal
-var _ui_touch: CouchTouchOverlay
-var _couch_lb: CouchLeaderboard
+var _ui_pause: ArcadePauseOverlay
+var _ui_match_over: ArcadeMatchOverOverlay
+var _ui_name_modal: ArcadeNameModal
+var _ui_touch: ArcadeTouchOverlay
+var _couch_lb: ArcadeLeaderboard
 
 func _ready() -> void:
 	_init_slot_defaults()
@@ -76,7 +76,7 @@ func _ready() -> void:
 	_show_lobby()
 
 func _init_slot_defaults() -> void:
-	var defs := CouchDefaults.detect_slot_modes(4)
+	var defs := ArcadeDefaults.detect_slot_modes(4)
 	for i in range(4):
 		if i < defs.size():
 			var d: Dictionary = defs[i]
@@ -91,7 +91,7 @@ func _setup_ui() -> void:
 	_canvas = CanvasLayer.new()
 	add_child(_canvas)
 
-	_couch_lb = CouchLeaderboard.new("party_games")
+	_couch_lb = ArcadeLeaderboard.new("party_games")
 
 	_hud_time = Label.new()
 	_hud_time.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -117,8 +117,8 @@ func _setup_ui() -> void:
 	_hud_status.add_theme_font_size_override("normal_font_size", 22)
 	_canvas.add_child(_hud_status)
 
-	# --- CouchMenuShell ---
-	_ui_shell = CouchMenuShell.new("PARTY GAMES 3D", "Modulare Minispiel-Suite für 1–4 Spieler")
+	# --- ArcadeMenuShell ---
+	_ui_shell = ArcadeMenuShell.new("PARTY GAMES 3D", "Modulare Minispiel-Suite für 1–4 Spieler")
 	_canvas.add_child(_ui_shell)
 	_ui_shell.start_requested.connect(_start_selected_series)
 
@@ -128,7 +128,7 @@ func _setup_ui() -> void:
 	p_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_ui_shell.players_box.add_child(p_row)
 	for i in range(4):
-		var card := CouchPlayerCard.new(i, PLAYER_COLORS[i], false)
+		var card := ArcadePlayerCard.new(i, PLAYER_COLORS[i], false)
 		card.set_player_name(_slot_names[i])
 		_sync_card(card, i)
 		var idx := i
@@ -136,7 +136,7 @@ func _setup_ui() -> void:
 		card.name_clicked.connect(func(_s): _ui_name_modal.open(idx, _slot_names[idx]))
 		p_row.add_child(card)
 		_ui_cards.append(card)
-	CouchNav.wire_row_focus(_ui_cards, true)
+	ArcadeNav.wire_row_focus(_ui_cards, true)
 
 	# ARENA (= Minispiel-Auswahl)
 	_ui_arena_btn = Button.new()
@@ -153,7 +153,7 @@ func _setup_ui() -> void:
 	_ui_arena_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_ui_arena_desc.custom_minimum_size = Vector2(540, 48)
 	_ui_shell.arena_box.add_child(_ui_arena_desc)
-	_ui_shell.wire_subpage_focus(CouchMenuShell.Page.ARENA, [_ui_arena_btn])
+	_ui_shell.wire_subpage_focus(ArcadeMenuShell.Page.ARENA, [_ui_arena_btn])
 
 	# MATCH
 	_ui_mix_btn = Button.new()
@@ -164,7 +164,7 @@ func _setup_ui() -> void:
 		_update_summary()
 	)
 	_ui_shell.match_box.add_child(_ui_mix_btn)
-	_ui_shell.wire_subpage_focus(CouchMenuShell.Page.MATCH, [_ui_mix_btn])
+	_ui_shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [_ui_mix_btn])
 
 	# EXTRA (Leaderboard)
 	var lb_row := HBoxContainer.new()
@@ -188,11 +188,11 @@ func _setup_ui() -> void:
 	_ui_lb_label.custom_minimum_size = Vector2(540, 160)
 	_ui_lb_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_ui_shell.extra_box.add_child(_ui_lb_label)
-	CouchNav.wire_row_focus([_ui_lb_btn, lb_reset], true)
-	_ui_shell.wire_subpage_focus(CouchMenuShell.Page.EXTRA, [_ui_lb_btn])
+	ArcadeNav.wire_row_focus([_ui_lb_btn, lb_reset], true)
+	_ui_shell.wire_subpage_focus(ArcadeMenuShell.Page.EXTRA, [_ui_lb_btn])
 
 	# OVERLAYS
-	_ui_pause = CouchPauseOverlay.new()
+	_ui_pause = ArcadePauseOverlay.new()
 	_canvas.add_child(_ui_pause)
 	_ui_pause.resumed.connect(func(): get_tree().paused = false)
 	_ui_pause.restarted.connect(func():
@@ -204,12 +204,12 @@ func _setup_ui() -> void:
 		_show_lobby()
 	)
 
-	_ui_match_over = CouchMatchOverOverlay.new()
+	_ui_match_over = ArcadeMatchOverOverlay.new()
 	_canvas.add_child(_ui_match_over)
 	_ui_match_over.rematch_pressed.connect(_on_rematch_or_next)
 	_ui_match_over.lobby_pressed.connect(_show_lobby)
 
-	_ui_name_modal = CouchNameModal.new()
+	_ui_name_modal = ArcadeNameModal.new()
 	_canvas.add_child(_ui_name_modal)
 	_ui_name_modal.name_confirmed.connect(func(s_idx: int, new_name: String):
 		if s_idx >= 0 and s_idx < 4:
@@ -218,7 +218,7 @@ func _setup_ui() -> void:
 			_update_summary()
 	)
 
-	_ui_touch = CouchTouchOverlay.new()
+	_ui_touch = ArcadeTouchOverlay.new()
 	_canvas.add_child(_ui_touch)
 	_ui_touch.set_gameplay_active(false)
 
@@ -227,7 +227,7 @@ func _setup_ui() -> void:
 	_refresh_lb()
 	_update_summary()
 
-func _sync_card(card: CouchPlayerCard, i: int) -> void:
+func _sync_card(card: ArcadePlayerCard, i: int) -> void:
 	match _slot_ctrls[i]:
 		CtrlMode.KB_WASD: card.ctrl_btn.text = "HUMAN (WASD)"
 		CtrlMode.KB_ARROWS: card.ctrl_btn.text = "HUMAN (Pfeile)"
@@ -275,7 +275,7 @@ func _show_lobby() -> void:
 		_ui_touch.set_gameplay_active(false)
 	if _ui_shell:
 		_ui_shell.visible = true
-		_ui_shell.show_page(CouchMenuShell.Page.MAIN)
+		_ui_shell.show_page(ArcadeMenuShell.Page.MAIN)
 
 func _start_selected_series() -> void:
 	_mix_round = 0
