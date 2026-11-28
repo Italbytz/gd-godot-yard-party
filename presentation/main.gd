@@ -118,7 +118,8 @@ func _setup_ui() -> void:
 	_canvas.add_child(_hud_status)
 
 	# --- ArcadeMenuShell ---
-	_ui_shell = ArcadeMenuShell.new("PARTY GAMES 3D", "Modulare Minispiel-Suite für 1–4 Spieler")
+	_ui_shell = ArcadeMenuShell.new("PARTY GAMES 3D")
+	_ui_shell.apply_theme_preset(ArcadeTheme.Preset.RETRO_GOLD)
 	_canvas.add_child(_ui_shell)
 	_ui_shell.start_requested.connect(_start_selected_series)
 
@@ -136,7 +137,7 @@ func _setup_ui() -> void:
 		card.name_clicked.connect(func(_s): _ui_name_modal.open(idx, _slot_names[idx]))
 		p_row.add_child(card)
 		_ui_cards.append(card)
-	ArcadeNav.wire_row_focus(_ui_cards, true)
+	_ui_shell.wire_players_cards(_ui_cards)
 
 	# ARENA (= Minispiel-Auswahl)
 	_ui_arena_btn = Button.new()
@@ -260,8 +261,22 @@ func _update_summary() -> void:
 		_ui_shell.set_summary("4 Spieler | %s" % mode_s)
 
 func _refresh_lb() -> void:
-	if _ui_lb_label and _couch_lb:
-		_ui_lb_label.text = _couch_lb.format_table("Siege", 8)
+	if _ui_shell and _couch_lb:
+		var lb_box := _ui_shell.extra_box.find_child("LbBox", true, false) as VBoxContainer
+		if lb_box == null:
+			var lb_scroll := ScrollContainer.new()
+			lb_scroll.custom_minimum_size = Vector2(680, 220)
+			lb_scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			lb_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			_ui_shell.extra_box.add_child(lb_scroll)
+			lb_box = VBoxContainer.new()
+			lb_box.name = "LbBox"
+			lb_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			lb_box.add_theme_constant_override("separation", 6)
+			lb_scroll.add_child(lb_box)
+		if _ui_lb_label:
+			_ui_lb_label.visible = false
+		_couch_lb.populate_view(lb_box, "Siege", 8)
 
 func _show_lobby() -> void:
 	_mode = Mode.LOBBY
