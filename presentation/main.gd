@@ -339,30 +339,15 @@ func _clear_current_game() -> void:
 	_current_ais.clear()
 
 func _read_slot_move(i: int) -> Vector2:
-	var move := Vector2.ZERO
 	match _slot_ctrls[i]:
 		CtrlMode.KB_WASD:
-			if Input.is_key_pressed(KEY_A): move.x -= 1.0
-			if Input.is_key_pressed(KEY_D): move.x += 1.0
-			if Input.is_key_pressed(KEY_W): move.y -= 1.0
-			if Input.is_key_pressed(KEY_S): move.y += 1.0
+			return PlayerInputSlot.get_move_for_device(PlayerInputSlot.DeviceType.KEYBOARD_WASD)
 		CtrlMode.KB_ARROWS:
-			if Input.is_key_pressed(KEY_LEFT): move.x -= 1.0
-			if Input.is_key_pressed(KEY_RIGHT): move.x += 1.0
-			if Input.is_key_pressed(KEY_UP): move.y -= 1.0
-			if Input.is_key_pressed(KEY_DOWN): move.y += 1.0
+			return PlayerInputSlot.get_move_for_device(PlayerInputSlot.DeviceType.KEYBOARD_ARROWS)
 		CtrlMode.GP0, CtrlMode.GP1, CtrlMode.GP2, CtrlMode.GP3:
 			var dev := int(_slot_ctrls[i]) - int(CtrlMode.GP0)
-			var jx := Input.get_joy_axis(dev, JOY_AXIS_LEFT_X)
-			var jy := Input.get_joy_axis(dev, JOY_AXIS_LEFT_Y)
-			if absf(jx) > 0.2: move.x = jx
-			if absf(jy) > 0.2: move.y = jy
-			if move == Vector2.ZERO:
-				if Input.is_joy_button_pressed(dev, JOY_BUTTON_DPAD_LEFT): move.x -= 1.0
-				if Input.is_joy_button_pressed(dev, JOY_BUTTON_DPAD_RIGHT): move.x += 1.0
-				if Input.is_joy_button_pressed(dev, JOY_BUTTON_DPAD_UP): move.y -= 1.0
-				if Input.is_joy_button_pressed(dev, JOY_BUTTON_DPAD_DOWN): move.y += 1.0
-	return move.normalized() if move.length_squared() > 1.0 else move
+			return PlayerInputSlot.get_move_for_device(PlayerInputSlot.DeviceType.JOYPAD, dev)
+	return Vector2.ZERO
 
 func _physics_process(delta: float) -> void:
 	if _mode == Mode.LOBBY or _current_sim == null:
