@@ -1,7 +1,7 @@
 class_name Main
 extends Node
-## Haupt-Controller & Minispiel-Lobby für die Party-Games-Suite.
-## Ermöglicht nahtlose Auswahl und Start von Bumper Balls & Hexagon Heat.
+## Haupt-Controller & Minispiel-Lobby für die Party-Games-Suite mit einheitlicher Couch-UI.
+## Die Minispiele (Bumper Balls & Hexagon Heat) übernehmen im ARENA-Tab die Rolle der Maps/Arenen.
 
 const BumperBallsSim = preload("res://core/bumper_balls_sim.gd")
 const BumperBalls3D = preload("res://presentation/bumper_balls_3d.gd")
@@ -11,10 +11,40 @@ const HexagonHeatSim = preload("res://core/hexagon_heat_sim.gd")
 const HexagonHeat3D = preload("res://presentation/hexagon_heat_3d.gd")
 const HexagonAI = preload("res://core/hexagon_ai.gd")
 
+const CouchNav = preload("res://addons/couch_ui/couch_nav.gd")
+const CouchMenuShell = preload("res://addons/couch_ui/couch_menu_shell.gd")
+const CouchPlayerCard = preload("res://addons/couch_ui/couch_player_card.gd")
+const CouchNameModal = preload("res://addons/couch_ui/couch_name_modal.gd")
+const CouchPauseOverlay = preload("res://addons/couch_ui/couch_pause_overlay.gd")
+const CouchMatchOverOverlay = preload("res://addons/couch_ui/couch_match_over_overlay.gd")
+const CouchLeaderboard = preload("res://addons/couch_ui/couch_leaderboard.gd")
+const CouchDefaults = preload("res://addons/couch_ui/couch_defaults.gd")
+const CouchTouchOverlay = preload("res://addons/couch_ui/couch_touch_overlay.gd")
+
 enum Mode { LOBBY, BUMPER_BALLS, HEXAGON_HEAT }
+enum CtrlMode { KB_WASD, KB_ARROWS, GP0, GP1, GP2, GP3, AI }
+
+const MINIGAMES := [
+	{"mode": Mode.BUMPER_BALLS, "name": "BUMPER BALLS", "desc": "Stoße deine Gegner mit deiner Kugel von der rutschigen Plattform. Last Man Standing gewinnt!"},
+	{"mode": Mode.HEXAGON_HEAT, "name": "HEXAGON HEAT", "desc": "19 Kacheln über glühender Lava. Renne rechtzeitig auf die aufgerufene Farbe!"}
+]
+
+const PLAYER_COLORS := [
+	Color(0.92, 0.25, 0.25),
+	Color(0.22, 0.55, 0.95),
+	Color(0.95, 0.78, 0.20),
+	Color(0.25, 0.85, 0.40)
+]
 
 var _mode: Mode = Mode.LOBBY
-var _selected_lobby_index: int = 0
+var _selected_minigame_idx: int = 0
+var _party_mix: bool = false
+var _mix_round: int = 0
+var _round_over_shown: bool = false
+
+var _slot_ctrls: Array[CtrlMode] = [CtrlMode.KB_WASD, CtrlMode.AI, CtrlMode.AI, CtrlMode.AI]
+var _slot_names: Array[String] = ["P1", "BOT 2", "BOT 3", "BOT 4"]
+var _cup_scores: Array[int] = [0, 0, 0, 0]
 
 # Aktive Simulation & Präsentation
 var _current_sim: MinigameBase
@@ -23,59 +53,46 @@ var _current_ais: Array = []
 
 # UI Elemente
 var _canvas: CanvasLayer
-var _lobby_panel: PanelContainer
-var _lobby_text: RichTextLabel
-
 var _hud_time: Label
 var _hud_status: RichTextLabel
 var _hud_alert: RichTextLabel
-var _hud_banner: Label
 
+var _ui_shell: CouchMenuShell
+var _ui_cards: Array[CouchPlayerCard] = []
+var _ui_arena_btn: Button
+var _ui_arena_desc: Label
+var _ui_mix_btn: Button
+var _ui_lb_btn: Button
+var _ui_lb_label: Label
+var _ui_pause: CouchPauseOverlay
+var _ui_match_over: CouchMatchOverOverlay
+var _ui_name_modal: CouchNameModal
+var _ui_touch: CouchTouchOverlay
+var _couch_lb: CouchLeaderboard
 
 func _ready() -> void:
+	_init_slot_defaults()
 	_setup_ui()
 	_show_lobby()
 
+func _init_slot_defaults() -> void:
+	var defs := CouchDefaults.detect_slot_modes(4)
+	for i in range(4):
+		if i < defs.size():
+			var d: Dictionary = defs[i]
+			if d["kind"] == "gamepad":
+				_slot_ctrls[i] = (CtrlMode.GP0 + int(d["device"])) as CtrlMode
+			elif d["kind"] == "keyboard":
+				_slot_ctrls[i] = CtrlMode.KB_WASD if i == 0 else CtrlMode.KB_ARROWS
+			else:
+				_slot_ctrls[i] = CtrlMode.AI
 
 func _setup_ui() -> void:
 	_canvas = CanvasLayer.new()
 	add_child(_canvas)
 
-	# 1. Lobby-Panel (Dark Arcade Style)
-	_lobby_panel = PanelContainer.new()
-	_lobby_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_lobby_panel.custom_minimum_size = Vector2(720, 480)
-	_lobby_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_lobby_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_couch_lb = CouchLeaderboard.new("party_games")
 
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.06, 0.08, 0.14, 0.95)
-	panel_style.border_width_left = 3
-	panel_style.border_width_top = 3
-	panel_style.border_width_right = 3
-	panel_style.border_width_bottom = 3
-	panel_style.border_color = Color(0.25, 0.65, 0.95, 0.85)
-	panel_style.corner_radius_top_left = 14
-	panel_style.corner_radius_top_right = 14
-	panel_style.corner_radius_bottom_left = 14
-	panel_style.corner_radius_bottom_right = 14
-	panel_style.shadow_size = 24
-	panel_style.shadow_color = Color(0, 0, 0, 0.8)
-	panel_style.content_margin_left = 36
-	panel_style.content_margin_right = 36
-	panel_style.content_margin_top = 32
-	panel_style.content_margin_bottom = 32
-	_lobby_panel.add_theme_stylebox_override("panel", panel_style)
-
-	_lobby_text = RichTextLabel.new()
-	_lobby_text.bbcode_enabled = true
-	_lobby_text.fit_content = true
-	_lobby_text.scroll_active = false
-	_lobby_text.add_theme_font_size_override("normal_font_size", 20)
-	_lobby_panel.add_child(_lobby_text)
-	_canvas.add_child(_lobby_panel)
-
-	# 2. In-Game HUD: Oberer Balken mit Zeit und Minispiel-Name
 	_hud_time = Label.new()
 	_hud_time.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_hud_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -83,7 +100,6 @@ func _setup_ui() -> void:
 	_hud_time.add_theme_font_size_override("font_size", 28)
 	_canvas.add_child(_hud_time)
 
-	# In-Game HUD: Farbalarm-Banner bei Hexagon Heat
 	_hud_alert = RichTextLabel.new()
 	_hud_alert.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_hud_alert.bbcode_enabled = true
@@ -92,7 +108,6 @@ func _setup_ui() -> void:
 	_hud_alert.offset_bottom = 110
 	_canvas.add_child(_hud_alert)
 
-	# In-Game HUD: Spielerstatus-Leiste
 	_hud_status = RichTextLabel.new()
 	_hud_status.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_hud_status.bbcode_enabled = true
@@ -102,103 +117,219 @@ func _setup_ui() -> void:
 	_hud_status.add_theme_font_size_override("normal_font_size", 22)
 	_canvas.add_child(_hud_status)
 
-	# In-Game HUD: Großes Banner für Rundenende
-	_hud_banner = Label.new()
-	_hud_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_hud_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hud_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_hud_banner.add_theme_font_size_override("font_size", 36)
-	_canvas.add_child(_hud_banner)
+	# --- CouchMenuShell ---
+	_ui_shell = CouchMenuShell.new("PARTY GAMES 3D", "Modulare Minispiel-Suite für 1–4 Spieler")
+	_canvas.add_child(_ui_shell)
+	_ui_shell.start_requested.connect(_start_selected_series)
 
+	# PLAYERS
+	var p_row := HBoxContainer.new()
+	p_row.add_theme_constant_override("separation", 12)
+	p_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_ui_shell.players_box.add_child(p_row)
+	for i in range(4):
+		var card := CouchPlayerCard.new(i, PLAYER_COLORS[i], false)
+		card.set_player_name(_slot_names[i])
+		_sync_card(card, i)
+		var idx := i
+		card.control_cycled.connect(func(_s): _cycle_ctrl(idx))
+		card.name_clicked.connect(func(_s): _ui_name_modal.open(idx, _slot_names[idx]))
+		p_row.add_child(card)
+		_ui_cards.append(card)
+	CouchNav.wire_row_focus(_ui_cards, true)
+
+	# ARENA (= Minispiel-Auswahl)
+	_ui_arena_btn = Button.new()
+	_ui_arena_btn.custom_minimum_size = Vector2(440, 48)
+	_ui_arena_btn.pressed.connect(func():
+		_selected_minigame_idx = (_selected_minigame_idx + 1) % MINIGAMES.size()
+		_update_arena_ui()
+		_update_summary()
+	)
+	_ui_shell.arena_box.add_child(_ui_arena_btn)
+
+	_ui_arena_desc = Label.new()
+	_ui_arena_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ui_arena_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ui_arena_desc.custom_minimum_size = Vector2(540, 48)
+	_ui_shell.arena_box.add_child(_ui_arena_desc)
+	_ui_shell.wire_subpage_focus(CouchMenuShell.Page.ARENA, [_ui_arena_btn])
+
+	# MATCH
+	_ui_mix_btn = Button.new()
+	_ui_mix_btn.custom_minimum_size = Vector2(420, 44)
+	_ui_mix_btn.pressed.connect(func():
+		_party_mix = not _party_mix
+		_update_match_ui()
+		_update_summary()
+	)
+	_ui_shell.match_box.add_child(_ui_mix_btn)
+	_ui_shell.wire_subpage_focus(CouchMenuShell.Page.MATCH, [_ui_mix_btn])
+
+	# EXTRA (Leaderboard)
+	var lb_row := HBoxContainer.new()
+	lb_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	lb_row.add_theme_constant_override("separation", 12)
+	_ui_shell.extra_box.add_child(lb_row)
+	_ui_lb_btn = Button.new()
+	_ui_lb_btn.text = "REFRESH"
+	_ui_lb_btn.custom_minimum_size = Vector2(180, 40)
+	_ui_lb_btn.pressed.connect(_refresh_lb)
+	lb_row.add_child(_ui_lb_btn)
+	var lb_reset := Button.new()
+	lb_reset.text = "RESET"
+	lb_reset.custom_minimum_size = Vector2(150, 40)
+	lb_reset.pressed.connect(func():
+		_couch_lb.reset_all()
+		_refresh_lb()
+	)
+	lb_row.add_child(lb_reset)
+	_ui_lb_label = Label.new()
+	_ui_lb_label.custom_minimum_size = Vector2(540, 160)
+	_ui_lb_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ui_shell.extra_box.add_child(_ui_lb_label)
+	CouchNav.wire_row_focus([_ui_lb_btn, lb_reset], true)
+	_ui_shell.wire_subpage_focus(CouchMenuShell.Page.EXTRA, [_ui_lb_btn])
+
+	# OVERLAYS
+	_ui_pause = CouchPauseOverlay.new()
+	_canvas.add_child(_ui_pause)
+	_ui_pause.resumed.connect(func(): get_tree().paused = false)
+	_ui_pause.restarted.connect(func():
+		get_tree().paused = false
+		_start_selected_series()
+	)
+	_ui_pause.returned_to_lobby.connect(func():
+		get_tree().paused = false
+		_show_lobby()
+	)
+
+	_ui_match_over = CouchMatchOverOverlay.new()
+	_canvas.add_child(_ui_match_over)
+	_ui_match_over.rematch_pressed.connect(_on_rematch_or_next)
+	_ui_match_over.lobby_pressed.connect(_show_lobby)
+
+	_ui_name_modal = CouchNameModal.new()
+	_canvas.add_child(_ui_name_modal)
+	_ui_name_modal.name_confirmed.connect(func(s_idx: int, new_name: String):
+		if s_idx >= 0 and s_idx < 4:
+			_slot_names[s_idx] = new_name
+			_ui_cards[s_idx].set_player_name(new_name)
+			_update_summary()
+	)
+
+	_ui_touch = CouchTouchOverlay.new()
+	_canvas.add_child(_ui_touch)
+	_ui_touch.set_gameplay_active(false)
+
+	_update_arena_ui()
+	_update_match_ui()
+	_refresh_lb()
+	_update_summary()
+
+func _sync_card(card: CouchPlayerCard, i: int) -> void:
+	match _slot_ctrls[i]:
+		CtrlMode.KB_WASD: card.ctrl_btn.text = "HUMAN (WASD)"
+		CtrlMode.KB_ARROWS: card.ctrl_btn.text = "HUMAN (Pfeile)"
+		CtrlMode.GP0, CtrlMode.GP1, CtrlMode.GP2, CtrlMode.GP3:
+			card.ctrl_btn.text = "GAMEPAD %d" % (int(_slot_ctrls[i]) - int(CtrlMode.GP0) + 1)
+		CtrlMode.AI: card.ctrl_btn.text = "AI BOT"
+
+func _cycle_ctrl(i: int) -> void:
+	var order := [CtrlMode.KB_WASD, CtrlMode.KB_ARROWS, CtrlMode.GP0, CtrlMode.GP1, CtrlMode.AI]
+	var cur := order.find(_slot_ctrls[i])
+	_slot_ctrls[i] = order[(cur + 1) % order.size()]
+	_sync_card(_ui_cards[i], i)
+	_update_summary()
+
+func _update_arena_ui() -> void:
+	var g: Dictionary = MINIGAMES[_selected_minigame_idx]
+	if _ui_arena_btn:
+		_ui_arena_btn.text = "◀  MINISPIEL (%d/%d): %s  ▶" % [_selected_minigame_idx + 1, MINIGAMES.size(), g["name"]]
+	if _ui_arena_desc:
+		_ui_arena_desc.text = g["desc"]
+
+func _update_match_ui() -> void:
+	if _ui_mix_btn:
+		_ui_mix_btn.text = "MODUS: %s" % ("PARTY MIX (Beide Spiele)" if _party_mix else "EINZEL-MINISPIEL")
+
+func _update_summary() -> void:
+	if _ui_shell:
+		var gname: String = MINIGAMES[_selected_minigame_idx]["name"]
+		var mode_s := "Party Mix" if _party_mix else gname
+		_ui_shell.set_summary("4 Spieler | %s" % mode_s)
+
+func _refresh_lb() -> void:
+	if _ui_lb_label and _couch_lb:
+		_ui_lb_label.text = _couch_lb.format_table("Siege", 8)
 
 func _show_lobby() -> void:
 	_mode = Mode.LOBBY
 	_clear_current_game()
-
-	_lobby_panel.visible = true
 	_hud_time.visible = false
 	_hud_alert.visible = false
 	_hud_status.visible = false
-	_hud_banner.visible = false
+	if _ui_match_over:
+		_ui_match_over.visible = false
+	if _ui_touch:
+		_ui_touch.set_gameplay_active(false)
+	if _ui_shell:
+		_ui_shell.visible = true
+		_ui_shell.show_page(CouchMenuShell.Page.MAIN)
 
-	_render_lobby_text()
+func _start_selected_series() -> void:
+	_mix_round = 0
+	_cup_scores = [0, 0, 0, 0]
+	var start_mode: Mode = MINIGAMES[_selected_minigame_idx]["mode"]
+	if _party_mix:
+		start_mode = MINIGAMES[0]["mode"]
+	_start_game(start_mode)
 
-
-func _render_lobby_text() -> void:
-	var lines: Array[String] = [
-		"[center][font_size=34][b][color=#ffd54f]PARTY GAMES 3D[/color][/b][/font_size][/center]",
-		"[center][color=#64b5f6]★ MODULARE GODOT 4 MINISPIEL-SUITE ★[/color][/center]",
-		"",
-		"[center][color=#aaaaaa]Wähle ein Minispiel mit den Tasten [b]1[/b] / [b]2[/b] oder Pfeiltasten + Enter:[/color][/center]",
-		""
-	]
-
-	var games := [
-		{
-			"key": "1",
-			"icon": "💣",
-			"title": "BUMPER BALLS (Knock Off)",
-			"desc": "Stoße deine 3 Gegner mit deiner Kugel von der rutschigen Plattform. Last Man Standing gewinnt!",
-			"tag": "Physik & Rammen"
-		},
-		{
-			"key": "2",
-			"icon": "🔥",
-			"title": "HEXAGON HEAT (Farbfelder)",
-			"desc": "19 Kacheln über glühender Lava. Renne rechtzeitig auf die aufgerufene Farbe, bevor der Rest versinkt!",
-			"tag": "Reaktion & Timing"
-		}
-	]
-
-	for i in games.size():
-		var g: Dictionary = games[i]
-		var is_selected: bool = (i == _selected_lobby_index)
-		var prefix: String = "[color=#ffd54f]▶ " if is_selected else "  "
-		var suffix: String = "[/color]" if is_selected else ""
-		var title_color: String = "#ffffff" if is_selected else "#cccccc"
-
-		lines.append("%s[font_size=24][b][%s] %s [color=%s]%s[/color][/b][/font_size]%s" % [
-			prefix, g.key, g.icon, title_color, g.title, suffix
-		])
-		lines.append("     [color=#90caf9]Kategorie: %s[/color]" % g.tag)
-		lines.append("     [color=#aaaaaa]%s[/color]" % g.desc)
-		lines.append("")
-
-	lines.append("[center][color=#888888]Steuerung im Spiel: WASD / Pfeile / Gamepad | [R] Neustart | [M / Esc] Lobby[/color][/center]")
-	_lobby_text.text = "\n".join(lines)
-
+func _on_rematch_or_next() -> void:
+	if _party_mix and _mix_round == 0:
+		_mix_round = 1
+		_start_game(MINIGAMES[1]["mode"])
+	else:
+		_start_selected_series()
 
 func _start_game(mode: Mode) -> void:
 	_mode = mode
+	_round_over_shown = false
 	_clear_current_game()
 
-	_lobby_panel.visible = false
+	if _ui_shell:
+		_ui_shell.visible = false
+	if _ui_match_over:
+		_ui_match_over.visible = false
+	if _ui_touch:
+		_ui_touch.set_gameplay_active(true)
 	_hud_time.visible = true
 	_hud_alert.visible = true
 	_hud_status.visible = true
-	_hud_banner.visible = false
 
 	match _mode:
 		Mode.BUMPER_BALLS:
 			var sim := BumperBallsSim.new(4)
 			_current_sim = sim
-			_current_ais = [BumperAI.new(2), BumperAI.new(3), BumperAI.new(4)]
+			for i in range(4):
+				if _slot_ctrls[i] == CtrlMode.AI:
+					_current_ais.append(BumperAI.new(i + 1))
 			var view := BumperBalls3D.new()
 			_current_view = view
 			add_child(view)
 			view.bind(sim)
 			sim.start_round()
-
 		Mode.HEXAGON_HEAT:
 			var sim := HexagonHeatSim.new(4)
 			_current_sim = sim
-			_current_ais = [HexagonAI.new(2), HexagonAI.new(3), HexagonAI.new(4)]
+			for i in range(4):
+				if _slot_ctrls[i] == CtrlMode.AI:
+					_current_ais.append(HexagonAI.new(i + 1))
 			var view := HexagonHeat3D.new()
 			_current_view = view
 			add_child(view)
 			view.bind(sim)
 			sim.start_round()
-
 
 func _clear_current_game() -> void:
 	if _current_view != null:
@@ -207,123 +338,115 @@ func _clear_current_game() -> void:
 	_current_sim = null
 	_current_ais.clear()
 
+func _read_slot_move(i: int) -> Vector2:
+	var move := Vector2.ZERO
+	match _slot_ctrls[i]:
+		CtrlMode.KB_WASD:
+			if Input.is_key_pressed(KEY_A): move.x -= 1.0
+			if Input.is_key_pressed(KEY_D): move.x += 1.0
+			if Input.is_key_pressed(KEY_W): move.y -= 1.0
+			if Input.is_key_pressed(KEY_S): move.y += 1.0
+		CtrlMode.KB_ARROWS:
+			if Input.is_key_pressed(KEY_LEFT): move.x -= 1.0
+			if Input.is_key_pressed(KEY_RIGHT): move.x += 1.0
+			if Input.is_key_pressed(KEY_UP): move.y -= 1.0
+			if Input.is_key_pressed(KEY_DOWN): move.y += 1.0
+		CtrlMode.GP0, CtrlMode.GP1, CtrlMode.GP2, CtrlMode.GP3:
+			var dev := int(_slot_ctrls[i]) - int(CtrlMode.GP0)
+			var jx := Input.get_joy_axis(dev, JOY_AXIS_LEFT_X)
+			var jy := Input.get_joy_axis(dev, JOY_AXIS_LEFT_Y)
+			if absf(jx) > 0.2: move.x = jx
+			if absf(jy) > 0.2: move.y = jy
+			if move == Vector2.ZERO:
+				if Input.is_joy_button_pressed(dev, JOY_BUTTON_DPAD_LEFT): move.x -= 1.0
+				if Input.is_joy_button_pressed(dev, JOY_BUTTON_DPAD_RIGHT): move.x += 1.0
+				if Input.is_joy_button_pressed(dev, JOY_BUTTON_DPAD_UP): move.y -= 1.0
+				if Input.is_joy_button_pressed(dev, JOY_BUTTON_DPAD_DOWN): move.y += 1.0
+	return move.normalized() if move.length_squared() > 1.0 else move
 
 func _physics_process(delta: float) -> void:
 	if _mode == Mode.LOBBY or _current_sim == null:
 		return
 
-	# Eingabe Spieler 1
-	var move := Vector2.ZERO
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): move.x -= 1.0
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): move.x += 1.0
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP): move.y -= 1.0
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): move.y += 1.0
-
-	var joy := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
-	if joy.length_squared() > 0.05:
-		move = joy
-
 	if _mode == Mode.BUMPER_BALLS:
 		var sim: BumperBallsSim = _current_sim
-		sim.set_input(1, move.normalized())
+		for i in range(4):
+			if _slot_ctrls[i] != CtrlMode.AI:
+				sim.set_input(i + 1, _read_slot_move(i))
 		for ai in _current_ais:
 			ai.update(sim)
 		sim.update(delta)
 	elif _mode == Mode.HEXAGON_HEAT:
 		var sim: HexagonHeatSim = _current_sim
-		sim.set_input(1, move.normalized())
+		for i in range(4):
+			if _slot_ctrls[i] != CtrlMode.AI:
+				sim.set_input(i + 1, _read_slot_move(i))
 		for ai in _current_ais:
 			ai.update(sim)
 		sim.update(delta)
 
 	_update_hud()
 
-
 func _update_hud() -> void:
+	var winners: Array[int] = []
+	var is_over := false
 	if _mode == Mode.BUMPER_BALLS:
 		var sim: BumperBallsSim = _current_sim
 		_hud_time.text = "★ BUMPER BALLS ★   %d s" % ceili(sim.time_remaining_s())
 		_hud_alert.text = ""
-
-		var status_parts: Array[String] = []
-		var names := ["P1 (Du)", "P2 (KI)", "P3 (KI)", "P4 (KI)"]
+		var parts: Array[String] = []
+		var cols := ["#e53935", "#1e88e5", "#fdd835", "#43a047"]
 		for id in sim.balls:
-			var b: BumperBallsSim.Ball = sim.balls[id]
-			var color_hex := BumperBalls3D.PLAYER_COLORS[id - 1].to_html(false)
-			if b.alive:
-				status_parts.append("[color=#%s]■ %s[/color]" % [color_hex, names[id - 1]])
-			else:
-				status_parts.append("[color=#666666]✖ %s[/color]" % names[id - 1])
-		_hud_status.text = "[center]%s[/center]" % "   ".join(status_parts)
-
-		if sim.is_round_over():
-			_show_winner_banner(sim.get_winner_ids())
-
+			var st := "AKTIV" if sim.balls[id].alive else "RAUS"
+			parts.append("[color=%s]%s: %s[/color]" % [cols[id - 1], _slot_names[id - 1], st])
+		_hud_status.text = "[center]%s[/center]" % "   |   ".join(parts)
+		if sim.state == MinigameBase.State.FINISHED:
+			is_over = true
+			winners = sim.winners()
 	elif _mode == Mode.HEXAGON_HEAT:
 		var sim: HexagonHeatSim = _current_sim
 		_hud_time.text = "★ HEXAGON HEAT ★   %d s" % ceili(sim.time_remaining_s())
-
-		if sim.wave_phase == HexagonHeatSim.WavePhase.ALERT and sim.target_color >= 0:
-			var color_hex := HexagonHeat3D.TILE_COLORS[sim.target_color].to_html(false)
-			var color_name := HexagonHeat3D.COLOR_NAMES[sim.target_color]
-			_hud_alert.text = "[center][font_size=28][b][color=#%s]⚡ ZIELFARBE: %s! ⚡[/color][/b][/font_size][/center]" % [
-				color_hex, color_name
-			]
-		elif sim.wave_phase == HexagonHeatSim.WavePhase.SINKING:
-			_hud_alert.text = "[center][font_size=26][b][color=#ff5252]ACHTUNG: KACHELN VERSINKEN IN LAVA![/color][/b][/font_size][/center]"
-		else:
-			_hud_alert.text = ""
-
-		var status_parts: Array[String] = []
-		var names := ["P1 (Du)", "P2 (KI)", "P3 (KI)", "P4 (KI)"]
+		var cname: String = sim.get_color_name(sim.target_color)
+		_hud_alert.text = "[center][font_size=26]ZIEL: [b]%s[/b][/font_size][/center]" % cname
+		var parts: Array[String] = []
+		var cols := ["#e53935", "#1e88e5", "#fdd835", "#43a047"]
 		for id in sim.players:
-			var p: HexagonHeatSim.Player = sim.players[id]
-			var color_hex := HexagonHeat3D.PLAYER_COLORS[id - 1].to_html(false)
-			if p.alive:
-				status_parts.append("[color=#%s]■ %s[/color]" % [color_hex, names[id - 1]])
-			else:
-				status_parts.append("[color=#666666]✖ %s[/color]" % names[id - 1])
-		_hud_status.text = "[center]%s[/center]" % "   ".join(status_parts)
+			var st := "AKTIV" if sim.players[id].alive else "RAUS"
+			parts.append("[color=%s]%s: %s[/color]" % [cols[id - 1], _slot_names[id - 1], st])
+		_hud_status.text = "[center]%s[/center]" % "   |   ".join(parts)
+		if sim.state == MinigameBase.State.FINISHED:
+			is_over = true
+			winners = sim.winners()
 
-		if sim.is_round_over():
-			_show_winner_banner(sim.get_winner_ids())
+	if is_over and not _round_over_shown:
+		_round_over_shown = true
+		_handle_round_over(winners)
 
+func _handle_round_over(winners: Array[int]) -> void:
+	if _ui_touch:
+		_ui_touch.set_gameplay_active(false)
+	var w_names: Array[String] = []
+	var score_map := {}
+	for w_id in winners:
+		if w_id >= 1 and w_id <= 4:
+			_cup_scores[w_id - 1] += 1
+			w_names.append(_slot_names[w_id - 1])
+			score_map[_slot_names[w_id - 1]] = 1
+	if _couch_lb:
+		var all_n: Array[String] = [_slot_names[0], _slot_names[1], _slot_names[2], _slot_names[3]]
+		_couch_lb.record_match(all_n, w_names, _party_mix and _mix_round == 1, score_map)
+		_refresh_lb()
 
-func _show_winner_banner(winners: Array[int]) -> void:
-	if winners.is_empty():
-		_hud_banner.text = "UNENTSCHIEDEN!\n[Taste R: Neustart | M: Lobby]"
-	elif winners.has(1):
-		_hud_banner.text = "🏆 SIEG FÜR SPIELER 1! 🏆\n[Taste R: Neustart | M: Lobby]"
-	else:
-		_hud_banner.text = "SPIELER %d GEWINNT!\n[Taste R: Neustart | M: Lobby]" % winners[0]
-	_hud_banner.visible = true
-
+	var title := "UNENTSCHIEDEN!" if w_names.is_empty() else "🏆 SIEGER: %s 🏆" % ", ".join(w_names)
+	var next_btn := "▶ NÄCHSTES MINISPIEL" if (_party_mix and _mix_round == 0) else "▶ REMATCH"
+	if _ui_match_over:
+		_ui_match_over.open(title, "Stand: %s:%d | %s:%d | %s:%d | %s:%d" % [
+			_slot_names[0], _cup_scores[0], _slot_names[1], _cup_scores[1],
+			_slot_names[2], _cup_scores[2], _slot_names[3], _cup_scores[3]
+		], next_btn)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not (event is InputEventKey and event.pressed):
-		return
-
-	if _mode == Mode.LOBBY:
-		match event.keycode:
-			KEY_1:
-				_start_game(Mode.BUMPER_BALLS)
-			KEY_2:
-				_start_game(Mode.HEXAGON_HEAT)
-			KEY_UP:
-				_selected_lobby_index = posmod(_selected_lobby_index - 1, 2)
-				_render_lobby_text()
-			KEY_DOWN:
-				_selected_lobby_index = posmod(_selected_lobby_index + 1, 2)
-				_render_lobby_text()
-			KEY_ENTER, KEY_SPACE:
-				_start_game(Mode.BUMPER_BALLS if _selected_lobby_index == 0 else Mode.HEXAGON_HEAT)
-	else:
-		match event.keycode:
-			KEY_ESCAPE, KEY_M:
-				_show_lobby()
-			KEY_R:
-				_start_game(_mode)
-			KEY_1:
-				_start_game(Mode.BUMPER_BALLS)
-			KEY_2:
-				_start_game(Mode.HEXAGON_HEAT)
+	if _mode != Mode.LOBBY and event.is_action_pressed("ui_cancel"):
+		get_tree().paused = true
+		if _ui_pause:
+			_ui_pause.open()
