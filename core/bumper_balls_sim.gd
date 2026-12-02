@@ -171,3 +171,16 @@ func get_scores() -> Dictionary:
 			3: scores[id] = 30
 			_: scores[id] = 10
 	return scores
+
+
+func set_player_input(player_id: int, move: Vector2, _action_a: bool = false, _action_a_just: bool = false, _action_b_just: bool = false) -> void:
+	set_input(player_id, move)
+
+
+func get_player_alive(player_id: int) -> bool:
+	var b: Ball = balls.get(player_id)
+	return b != null and b.alive
+
+
+func get_stat_key() -> String:
+	return "bumper"

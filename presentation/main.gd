@@ -1,7 +1,7 @@
 class_name Main
 extends Node
 ## Haupt-Controller & Minispiel-Lobby für die Party-Games-Suite mit einheitlicher Couch-UI.
-## Die Minispiele (Bumper Balls & Hexagon Heat) übernehmen im ARENA-Tab die Rolle der Maps/Arenen.
+## Nutzt ArcadeHudBar, ArcadeCountdownOverlay, ArcadeAnnouncement, ArcadeAudio und eine Registry.
 
 const BumperBallsSim = preload("res://core/bumper_balls_sim.gd")
 const BumperBalls3D = preload("res://presentation/bumper_balls_3d.gd")
@@ -10,8 +10,16 @@ const BumperAI = preload("res://core/bumper_ai.gd")
 const HexagonHeatSim = preload("res://core/hexagon_heat_sim.gd")
 const HexagonHeat3D = preload("res://presentation/hexagon_heat_3d.gd")
 const HexagonAI = preload("res://core/hexagon_ai.gd")
-const ArcadeArenaPicker = preload("res://addons/arcade_ui/arcade_arena_picker.gd")
 
+const HurdleSim = preload("res://core/hurdle_sim.gd")
+const Hurdle3D = preload("res://presentation/hurdle_3d.gd")
+const HurdleAI = preload("res://core/hurdle_ai.gd")
+
+const KernelCompilingSim = preload("res://core/kernel_compiling_sim.gd")
+const KernelCompiling3D = preload("res://presentation/kernel_compiling_3d.gd")
+const KernelCompilingAI = preload("res://core/kernel_compiling_ai.gd")
+
+const ArcadeArenaPicker = preload("res://addons/arcade_ui/arcade_arena_picker.gd")
 const ArcadeNav = preload("res://addons/arcade_ui/arcade_nav.gd")
 const ArcadeMenuShell = preload("res://addons/arcade_ui/arcade_menu_shell.gd")
 const ArcadePlayerCard = preload("res://addons/arcade_ui/arcade_player_card.gd")
@@ -21,16 +29,58 @@ const ArcadeMatchOverOverlay = preload("res://addons/arcade_ui/arcade_match_over
 const ArcadeRankings = preload("res://addons/arcade_ui/arcade_rankings.gd")
 const ArcadeDefaults = preload("res://addons/arcade_ui/arcade_defaults.gd")
 const ArcadeTouchOverlay = preload("res://addons/arcade_ui/arcade_touch_overlay.gd")
+const ArcadeHudBar = preload("res://addons/arcade_ui/arcade_hud_bar.gd")
+const ArcadeCountdownOverlay = preload("res://addons/arcade_ui/arcade_countdown_overlay.gd")
+const ArcadeAnnouncement = preload("res://addons/arcade_ui/arcade_announcement.gd")
+const ArcadeAudio = preload("res://addons/arcade_ui/arcade_audio.gd")
 
-enum Mode { LOBBY, BUMPER_BALLS, HEXAGON_HEAT }
+enum Mode { LOBBY, BUMPER_BALLS, HEXAGON_HEAT, HURDLE, KERNEL_COMPILING }
 enum CtrlMode { KB_WASD, KB_ARROWS, GP0, GP1, GP2, GP3, AI }
 
 const MINIGAMES := [
-	{"mode": Mode.BUMPER_BALLS, "name": "BUMPER BALLS", "desc": "Stoße deine Gegner mit deiner Kugel von der rutschigen Plattform. Last Man Standing gewinnt!"},
-	{"mode": Mode.HEXAGON_HEAT, "name": "HEXAGON HEAT", "desc": "19 Kacheln über glühender Lava. Renne rechtzeitig auf die aufgerufene Farbe!"}
+	{
+		"mode": Mode.BUMPER_BALLS,
+		"name": "BUMPER BALLS",
+		"desc": "Stoße deine Gegner mit deiner Kugel von der rutschigen Plattform. Last Man Standing gewinnt!",
+		"tags": ["Physik", "4 Spieler"],
+		"stat_key": "bumper",
+		"sim": BumperBallsSim,
+		"view": BumperBalls3D,
+		"ai": BumperAI
+	},
+	{
+		"mode": Mode.HEXAGON_HEAT,
+		"name": "HEXAGON HEAT",
+		"desc": "19 Kacheln über glühender Lava. Renne rechtzeitig auf die aufgerufene Farbe!",
+		"tags": ["Reaktion", "4 Spieler"],
+		"stat_key": "hexagon",
+		"sim": HexagonHeatSim,
+		"view": HexagonHeat3D,
+		"ai": HexagonAI
+	},
+	{
+		"mode": Mode.HURDLE,
+		"name": "HURDLE",
+		"desc": "Renne auf der rasenden Bahn und springe im richtigen Moment über die Hürden!",
+		"tags": ["Geschick", "4 Spieler"],
+		"stat_key": "hurdle",
+		"sim": HurdleSim,
+		"view": Hurdle3D,
+		"ai": HurdleAI
+	},
+	{
+		"mode": Mode.KERNEL_COMPILING,
+		"name": "KERNEL COMPILING",
+		"desc": "Reagiere blitzschnell auf die angezeigten Richtungs- und Aktions-Prompts!",
+		"tags": ["Reaktion", "4 Spieler"],
+		"stat_key": "kernel",
+		"sim": KernelCompilingSim,
+		"view": KernelCompiling3D,
+		"ai": KernelCompilingAI
+	}
 ]
 
-const PLAYER_COLORS := [
+const PLAYER_COLORS: Array[Color] = [
 	Color(0.92, 0.25, 0.25),
 	Color(0.22, 0.55, 0.95),
 	Color(0.95, 0.78, 0.20),
@@ -39,25 +89,29 @@ const PLAYER_COLORS := [
 
 var _mode: Mode = Mode.LOBBY
 var _selected_minigame_idx: int = 0
-var _minigame_pool: Array[int] = [0, 1]
+var _minigame_pool: Array[int] = [0, 1, 2, 3]
 var _party_mix: bool = false
 var _mix_round: int = 0
 var _round_over_shown: bool = false
+var _waiting_countdown: bool = false
+var _last_announcement: String = ""
 
 var _slot_ctrls: Array[CtrlMode] = [CtrlMode.KB_WASD, CtrlMode.AI, CtrlMode.AI, CtrlMode.AI]
 var _slot_names: Array[String] = ["P1", "BOT 2", "BOT 3", "BOT 4"]
 var _cup_scores: Array[int] = [0, 0, 0, 0]
+var _prev_action_a: Array[bool] = [false, false, false, false]
 
 # Aktive Simulation & Präsentation
 var _current_sim: MinigameBase
 var _current_view: Node3D
 var _current_ais: Array = []
 
-# UI Elemente
+# UI Elemente (arcade_ui)
 var _canvas: CanvasLayer
-var _hud_time: Label
-var _hud_status: RichTextLabel
-var _hud_alert: RichTextLabel
+var _hud_bar: ArcadeHudBar
+var _countdown: ArcadeCountdownOverlay
+var _announcement: ArcadeAnnouncement
+var _audio: ArcadeAudio
 
 var _ui_shell: ArcadeMenuShell
 var _ui_cards: Array[ArcadePlayerCard] = []
@@ -94,30 +148,25 @@ func _setup_ui() -> void:
 	add_child(_canvas)
 
 	_couch_lb = ArcadeRankings.new("party_games")
+	_audio = ArcadeAudio.new()
+	add_child(_audio)
 
-	_hud_time = Label.new()
-	_hud_time.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_hud_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hud_time.offset_top = 16
-	_hud_time.add_theme_font_size_override("font_size", 28)
-	_canvas.add_child(_hud_time)
+	_hud_bar = ArcadeHudBar.new()
+	_hud_bar.set_arcade_accent(Color(1.0, 0.78, 0.2))
+	_hud_bar.visible = false
+	_canvas.add_child(_hud_bar)
 
-	_hud_alert = RichTextLabel.new()
-	_hud_alert.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_hud_alert.bbcode_enabled = true
-	_hud_alert.fit_content = true
-	_hud_alert.offset_top = 56
-	_hud_alert.offset_bottom = 110
-	_canvas.add_child(_hud_alert)
+	_announcement = ArcadeAnnouncement.new()
+	_canvas.add_child(_announcement)
 
-	_hud_status = RichTextLabel.new()
-	_hud_status.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	_hud_status.bbcode_enabled = true
-	_hud_status.fit_content = true
-	_hud_status.offset_bottom = -20
-	_hud_status.offset_top = -60
-	_hud_status.add_theme_font_size_override("normal_font_size", 22)
-	_canvas.add_child(_hud_status)
+	_countdown = ArcadeCountdownOverlay.new()
+	_countdown.set_arcade_accent(Color(1.0, 0.85, 0.25))
+	_countdown.countdown_finished.connect(func():
+		_waiting_countdown = false
+		if _current_sim:
+			_current_sim.start_round()
+	)
+	_canvas.add_child(_countdown)
 
 	# --- ArcadeMenuShell ---
 	_ui_shell = ArcadeMenuShell.new("PARTY GAMES 3D")
@@ -141,13 +190,19 @@ func _setup_ui() -> void:
 		_ui_cards.append(card)
 	_ui_shell.wire_players_cards(_ui_cards)
 
-	# ARENA (= Minispiel-Auswahl)
+	# ARENA (= Minispiel-Auswahl aus Registry)
 	_ui_arena_picker = ArcadeArenaPicker.new()
 	_ui_arena_picker.min_enabled = 1
-	var pg_items: Array[Dictionary] = [
-		{"id": "0", "title": MINIGAMES[0]["name"], "subtitle": MINIGAMES[0]["desc"], "tags": ["Physik", "4 Spieler"], "enabled": _minigame_pool.has(0)},
-		{"id": "1", "title": MINIGAMES[1]["name"], "subtitle": MINIGAMES[1]["desc"], "tags": ["Reaktion", "4 Spieler"], "enabled": _minigame_pool.has(1)},
-	]
+	var pg_items: Array[Dictionary] = []
+	for i in range(MINIGAMES.size()):
+		var mg: Dictionary = MINIGAMES[i]
+		pg_items.append({
+			"id": str(i),
+			"title": mg["name"],
+			"subtitle": mg["desc"],
+			"tags": mg["tags"],
+			"enabled": _minigame_pool.has(i)
+		})
 	_ui_arena_picker.set_arenas(pg_items)
 	_ui_arena_picker.arena_focused.connect(func(aid: String) -> void:
 		_selected_minigame_idx = int(aid)
@@ -263,7 +318,7 @@ func _update_arena_ui() -> void:
 
 func _update_match_ui() -> void:
 	if _ui_mix_btn:
-		_ui_mix_btn.text = "MODUS: %s" % ("PARTY MIX (Beide Spiele)" if _party_mix else "EINZEL-MINISPIEL")
+		_ui_mix_btn.text = "MODUS: %s" % ("PARTY MIX (%d Spiele)" % _minigame_pool.size() if _party_mix else "EINZEL-MINISPIEL")
 
 func _update_summary() -> void:
 	if _ui_shell:
@@ -288,14 +343,25 @@ func _refresh_lb() -> void:
 			lb_scroll.add_child(lb_box)
 		if _ui_lb_label:
 			_ui_lb_label.visible = false
-		_couch_lb.populate_view(lb_box, "wins", {"wins": "SIEGE", "survived": "ÜBERLEBT", "bumper": "BUMPER", "hexagon": "HEXAGON"}, _rankings_eternal, -1, "survived")
+		_couch_lb.populate_view(lb_box, "wins", {
+			"wins": "SIEGE", "survived": "ÜBERLEBT",
+			"bumper": "BUMPER", "hexagon": "HEXAGON",
+			"hurdle": "HURDLE", "kernel": "KERNEL"
+		}, _rankings_eternal, -1, "survived")
+
+func _find_registry_entry(mode: Mode) -> Dictionary:
+	for mg in MINIGAMES:
+		if mg["mode"] == mode:
+			return mg
+	return {}
 
 func _show_lobby() -> void:
 	_mode = Mode.LOBBY
 	_clear_current_game()
-	_hud_time.visible = false
-	_hud_alert.visible = false
-	_hud_status.visible = false
+	if _hud_bar:
+		_hud_bar.visible = false
+	if _announcement:
+		_announcement.visible = false
 	if _ui_match_over:
 		_ui_match_over.visible = false
 	if _ui_touch:
@@ -308,20 +374,25 @@ func _start_selected_series() -> void:
 	_mix_round = 0
 	_cup_scores = [0, 0, 0, 0]
 	var start_mode: Mode = MINIGAMES[_selected_minigame_idx]["mode"]
-	if _party_mix:
-		start_mode = MINIGAMES[0]["mode"]
+	if _party_mix and not _minigame_pool.is_empty():
+		start_mode = MINIGAMES[_minigame_pool[0]]["mode"]
 	_start_game(start_mode)
 
 func _on_rematch_or_next() -> void:
-	if _party_mix and _mix_round == 0:
-		_mix_round = 1
-		_start_game(MINIGAMES[1]["mode"])
+	if _party_mix and _mix_round + 1 < _minigame_pool.size():
+		_mix_round += 1
+		_start_game(MINIGAMES[_minigame_pool[_mix_round]]["mode"])
 	else:
 		_start_selected_series()
 
 func _start_game(mode: Mode) -> void:
+	var cfg := _find_registry_entry(mode)
+	if cfg.is_empty():
+		return
 	_mode = mode
 	_round_over_shown = false
+	_last_announcement = ""
+	_prev_action_a = [false, false, false, false]
 	_clear_current_game()
 
 	if _ui_shell:
@@ -330,33 +401,27 @@ func _start_game(mode: Mode) -> void:
 		_ui_match_over.visible = false
 	if _ui_touch:
 		_ui_touch.set_gameplay_active(true)
-	_hud_time.visible = true
-	_hud_alert.visible = true
-	_hud_status.visible = true
+	if _hud_bar:
+		_hud_bar.visible = true
+		_hud_bar.setup_slots(_slot_names, PLAYER_COLORS, 4)
 
-	match _mode:
-		Mode.BUMPER_BALLS:
-			var sim := BumperBallsSim.new(4)
-			_current_sim = sim
-			for i in range(4):
-				if _slot_ctrls[i] == CtrlMode.AI:
-					_current_ais.append(BumperAI.new(i + 1))
-			var view := BumperBalls3D.new()
-			_current_view = view
-			add_child(view)
-			view.bind(sim)
-			sim.start_round()
-		Mode.HEXAGON_HEAT:
-			var sim := HexagonHeatSim.new(4)
-			_current_sim = sim
-			for i in range(4):
-				if _slot_ctrls[i] == CtrlMode.AI:
-					_current_ais.append(HexagonAI.new(i + 1))
-			var view := HexagonHeat3D.new()
-			_current_view = view
-			add_child(view)
-			view.bind(sim)
-			sim.start_round()
+	var sim: MinigameBase = cfg["sim"].new(4)
+	_current_sim = sim
+	for i in range(4):
+		if _slot_ctrls[i] == CtrlMode.AI:
+			_current_ais.append(cfg["ai"].new(i + 1))
+	var view: Node3D = cfg["view"].new()
+	_current_view = view
+	add_child(view)
+	view.bind(sim)
+
+	if _announcement:
+		_announcement.show_banner(cfg["name"], cfg["desc"], Color(1.0, 0.78, 0.2), 1.6)
+	if _countdown:
+		_waiting_countdown = true
+		_countdown.start(["3", "2", "1", "GO!"], 0.55, _audio)
+	else:
+		sim.start_round()
 
 func _clear_current_game() -> void:
 	if _current_view != null:
@@ -376,87 +441,76 @@ func _read_slot_move(i: int) -> Vector2:
 			return PlayerInputSlot.get_move_for_device(PlayerInputSlot.DeviceType.JOYPAD, dev)
 	return Vector2.ZERO
 
+func _read_slot_action_a(i: int) -> bool:
+	match _slot_ctrls[i]:
+		CtrlMode.KB_WASD:
+			return Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_E)
+		CtrlMode.KB_ARROWS:
+			return Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_SHIFT)
+		CtrlMode.GP0, CtrlMode.GP1, CtrlMode.GP2, CtrlMode.GP3:
+			var dev := int(_slot_ctrls[i]) - int(CtrlMode.GP0)
+			return Input.is_joy_button_pressed(dev, JOY_BUTTON_A)
+	return false
+
 func _physics_process(delta: float) -> void:
-	if _mode == Mode.LOBBY or _current_sim == null:
+	if _mode == Mode.LOBBY or _current_sim == null or _waiting_countdown:
 		return
 
-	if _mode == Mode.BUMPER_BALLS:
-		var sim: BumperBallsSim = _current_sim
-		for i in range(4):
-			if _slot_ctrls[i] != CtrlMode.AI:
-				sim.set_input(i + 1, _read_slot_move(i))
-		for ai in _current_ais:
-			ai.update(sim)
-		sim.update(delta)
-	elif _mode == Mode.HEXAGON_HEAT:
-		var sim: HexagonHeatSim = _current_sim
-		for i in range(4):
-			if _slot_ctrls[i] != CtrlMode.AI:
-				sim.set_input(i + 1, _read_slot_move(i))
-		for ai in _current_ais:
-			ai.update(sim)
-		sim.update(delta)
+	for i in range(4):
+		if _slot_ctrls[i] != CtrlMode.AI:
+			var act := _read_slot_action_a(i)
+			var act_just := act and not _prev_action_a[i]
+			_prev_action_a[i] = act
+			_current_sim.set_player_input(i + 1, _read_slot_move(i), act, act_just, false)
+	for ai in _current_ais:
+		ai.update(_current_sim)
+	_current_sim.update(delta)
 
 	_update_hud()
 
 func _update_hud() -> void:
-	var winners: Array[int] = []
-	var is_over := false
-	if _mode == Mode.BUMPER_BALLS:
-		var sim: BumperBallsSim = _current_sim
-		_hud_time.text = "★ BUMPER BALLS ★   %d s" % ceili(sim.time_remaining_s())
-		_hud_alert.text = ""
-		var parts: Array[String] = []
-		var cols := ["#e53935", "#1e88e5", "#fdd835", "#43a047"]
-		for id in sim.balls:
-			var st := "AKTIV" if sim.balls[id].alive else "RAUS"
-			parts.append("[color=%s]%s: %s[/color]" % [cols[id - 1], _slot_names[id - 1], st])
-		_hud_status.text = "[center]%s[/center]" % "   |   ".join(parts)
-		if sim.state == MinigameBase.State.FINISHED:
-			is_over = true
-			winners = sim.winners()
-	elif _mode == Mode.HEXAGON_HEAT:
-		var sim: HexagonHeatSim = _current_sim
-		_hud_time.text = "★ HEXAGON HEAT ★   %d s" % ceili(sim.time_remaining_s())
-		var cname: String = sim.get_color_name(sim.target_color)
-		_hud_alert.text = "[center][font_size=26]ZIEL: [b]%s[/b][/font_size][/center]" % cname
-		var parts: Array[String] = []
-		var cols := ["#e53935", "#1e88e5", "#fdd835", "#43a047"]
-		for id in sim.players:
-			var st := "AKTIV" if sim.players[id].alive else "RAUS"
-			parts.append("[color=%s]%s: %s[/color]" % [cols[id - 1], _slot_names[id - 1], st])
-		_hud_status.text = "[center]%s[/center]" % "   |   ".join(parts)
-		if sim.state == MinigameBase.State.FINISHED:
-			is_over = true
-			winners = sim.winners()
+	if _current_sim == null:
+		return
+	if _hud_bar:
+		_hud_bar.set_timer(_current_sim.time_remaining_s())
+		for i in range(4):
+			var id := i + 1
+			_hud_bar.set_score(i, _current_sim.get_player_score(id))
+			_hud_bar.set_meter(i, _current_sim.get_player_meter(id), true)
 
-	if is_over and not _round_over_shown:
+	var ann := _current_sim.get_announcement_text()
+	if ann != _last_announcement:
+		_last_announcement = ann
+		if ann != "" and _announcement:
+			_announcement.show_banner(ann, "", Color(0.35, 0.85, 1.0), 1.4)
+
+	if _current_sim.state == MinigameBase.State.FINISHED and not _round_over_shown:
 		_round_over_shown = true
-		_handle_round_over(winners)
+		_handle_round_over(_current_sim.winners())
 
 func _handle_round_over(winners: Array[int]) -> void:
 	if _ui_touch:
 		_ui_touch.set_gameplay_active(false)
+	if _audio:
+		_audio.play_sfx("confirm")
 	var w_names: Array[String] = []
 	for w_id in winners:
 		if w_id >= 1 and w_id <= 4:
 			_cup_scores[w_id - 1] += 1
 			w_names.append(_slot_names[w_id - 1])
+	var stat_key := _current_sim.get_stat_key() if _current_sim else ""
 	if _couch_lb:
 		for i in range(4):
 			var id := i + 1
-			var survived := false
-			if _mode == Mode.BUMPER_BALLS:
-				var sim: BumperBallsSim = _current_sim
-				survived = sim.balls[id].alive
-			elif _mode == Mode.HEXAGON_HEAT:
-				var sim: HexagonHeatSim = _current_sim
-				survived = sim.players[id].alive
-			_couch_lb.record_result(_slot_names[i], {"wins": int(winners.has(id)), "survived": int(survived), "bumper": int(_mode == Mode.BUMPER_BALLS), "hexagon": int(_mode == Mode.HEXAGON_HEAT)})
+			var survived := _current_sim.get_player_alive(id) if _current_sim else false
+			var stats := {"wins": int(winners.has(id)), "survived": int(survived)}
+			if stat_key != "":
+				stats[stat_key] = 1
+			_couch_lb.record_result(_slot_names[i], stats)
 		_refresh_lb()
 
 	var title := "UNENTSCHIEDEN!" if w_names.is_empty() else "🏆 SIEGER: %s 🏆" % ", ".join(w_names)
-	var next_btn := "▶ NÄCHSTES MINISPIEL" if (_party_mix and _mix_round == 0) else "▶ REMATCH"
+	var next_btn := "▶ NÄCHSTES MINISPIEL" if (_party_mix and _mix_round + 1 < _minigame_pool.size()) else "▶ REMATCH"
 	if _ui_match_over:
 		_ui_match_over.open(title, "Stand: %s:%d | %s:%d | %s:%d | %s:%d" % [
 			_slot_names[0], _cup_scores[0], _slot_names[1], _cup_scores[1],

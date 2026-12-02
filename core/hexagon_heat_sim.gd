@@ -319,3 +319,23 @@ func get_scores() -> Dictionary:
 			3: scores[id] = 30
 			_: scores[id] = 10
 	return scores
+
+
+func set_player_input(player_id: int, move: Vector2, _action_a: bool = false, _action_a_just: bool = false, _action_b_just: bool = false) -> void:
+	set_input(player_id, move)
+
+
+func get_player_alive(player_id: int) -> bool:
+	var p: Player = players.get(player_id)
+	return p != null and p.alive
+
+
+func get_announcement_text() -> String:
+	if target_color < 0 or target_color >= 5:
+		return ""
+	const COLOR_NAMES := ["ROT", "BLAU", "GELB", "GRÜN", "LILA"]
+	return "ZIEL: %s" % COLOR_NAMES[target_color]
+
+
+func get_stat_key() -> String:
+	return "hexagon"
