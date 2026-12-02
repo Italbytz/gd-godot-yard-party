@@ -39,6 +39,16 @@ enum CtrlMode { KB_WASD, KB_ARROWS, GP0, GP1, GP2, GP3, AI }
 
 const MINIGAMES := [
 	{
+		"mode": Mode.BUMPER_BALLS,
+		"name": "BUMPER BALLS",
+		"desc": "Stoße deine Gegner mit deiner Kugel von der rutschigen Plattform. Last Man Standing gewinnt!",
+		"tags": ["Physik", "4 Spieler"],
+		"stat_key": "bumper",
+		"sim": BumperBallsSim,
+		"view": BumperBalls3D,
+		"ai": BumperAI
+	},
+	{
 		"mode": Mode.HEXAGON_HEAT,
 		"name": "HEXAGON HEAT",
 		"desc": "19 Kacheln über glühender Lava. Renne rechtzeitig auf die aufgerufene Farbe!",
@@ -79,7 +89,7 @@ const PLAYER_COLORS: Array[Color] = [
 
 var _mode: Mode = Mode.LOBBY
 var _selected_minigame_idx: int = 0
-var _minigame_pool: Array[int] = [0, 1, 2]
+var _minigame_pool: Array[int] = [0, 1, 2, 3]
 var _party_mix: bool = false
 var _mix_round: int = 0
 var _round_over_shown: bool = false

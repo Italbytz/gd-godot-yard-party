@@ -3,6 +3,8 @@ extends Node3D
 ## 3D-Bühne für Bumper Balls.
 ## Rendert die schwebende Plattform, Spieler-Kugeln, Kugel-Roll-Rotation und Effekte.
 
+const MinigameStageKit = preload("res://presentation/minigame_stage_kit.gd")
+
 const PLAYER_COLORS: Array[Color] = [
 	Color("29b6f6"), # P1 Cyan
 	Color("ef5350"), # P2 Rot
@@ -39,27 +41,11 @@ func bind(sim: BumperBallsSim) -> void:
 
 
 func _setup_lighting_and_env() -> void:
-	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-55, 35, 0)
-	light.light_color = Color(1.0, 0.98, 0.94)
-	light.light_energy = 1.3
-	light.shadow_enabled = true
-	add_child(light)
-
-	var env := WorldEnvironment.new()
-	var environment := Environment.new()
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.08, 0.12, 0.22) # Tiefblauer Nachthimmel
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.35, 0.42, 0.55)
-	environment.glow_enabled = true
-	environment.glow_intensity = 0.35
-	env.environment = environment
-	add_child(env)
+	MinigameStageKit.setup_neon_environment(self, Color(0.03, 0.04, 0.09), Color(0.2, 0.85, 1.0))
 
 
 func _setup_arena() -> void:
-	# Schwebende Plattform / Eisscholle
+	# Neon-Grid Plattform
 	var platform := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = BumperBallsSim.ARENA_RADIUS
@@ -70,27 +56,28 @@ func _setup_arena() -> void:
 	platform.position.y = -0.6
 
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.85, 0.93, 1.0)
-	mat.roughness = 0.12
-	mat.metallic = 0.25
+	mat.albedo_texture = MinigameStageKit.create_neon_grid_texture(Color(0.08, 0.12, 0.22), Color(0.18, 0.72, 1.0))
+	mat.uv1_scale = Vector3(6.0, 6.0, 1.0)
+	mat.roughness = 0.28
+	mat.metallic = 0.2
 	mat.rim_enabled = true
-	mat.rim = 0.4
+	mat.rim = 0.5
 	platform.material_override = mat
 	add_child(platform)
 
-	# Gefahren-Warnring am Rand
+	# Leuchtender Neon-Warnring am Rand
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
-	torus.inner_radius = BumperBallsSim.ARENA_RADIUS - 0.25
-	torus.outer_radius = BumperBallsSim.ARENA_RADIUS
+	torus.inner_radius = BumperBallsSim.ARENA_RADIUS - 0.22
+	torus.outer_radius = BumperBallsSim.ARENA_RADIUS + 0.04
 	torus.rings = 64
 	ring.mesh = torus
-	ring.position.y = 0.02
+	ring.position.y = 0.03
 	var ring_mat := StandardMaterial3D.new()
-	ring_mat.albedo_color = Color(1.0, 0.3, 0.25, 0.8)
+	ring_mat.albedo_color = Color(1.0, 0.25, 0.45)
 	ring_mat.emission_enabled = true
-	ring_mat.emission = Color(1.0, 0.2, 0.15)
-	ring_mat.emission_energy_multiplier = 0.6
+	ring_mat.emission = Color(1.0, 0.22, 0.48)
+	ring_mat.emission_energy_multiplier = 1.6
 	ring.material_override = ring_mat
 	add_child(ring)
 
