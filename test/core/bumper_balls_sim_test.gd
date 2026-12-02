@@ -1,6 +1,25 @@
 class_name BumperBallsSimTest
 extends GdUnitTestSuite
 
+func test_round_records_individual_rankings() -> void:
+	var game = load("res://presentation/main.gd").new()
+	game._couch_lb = load("res://addons/arcade_ui/arcade_rankings.gd").new("test_party_%d" % Time.get_ticks_usec())
+	game._slot_names.assign(["A", "B", "C", "D"])
+	game._mode = game.Mode.BUMPER_BALLS
+	var sim := BumperBallsSim.new(4)
+	sim.balls[1].alive = false
+	game._current_sim = sim
+	var winners: Array[int] = [2]
+	game._handle_round_over(winners)
+	var entries: Array = game._couch_lb.get_entries("wins", false)
+	game._couch_lb.reset_all()
+	game.free()
+	assert_int(entries.size()).is_equal(4)
+	assert_str(entries[0]["name"]).is_equal("B")
+	assert_int(entries[0]["stats"]["wins"]).is_equal(1)
+	assert_int(entries[0]["stats"]["bumper"]).is_equal(1)
+	assert_int(entries[1]["stats"]["survived"]).is_equal(0)
+
 
 func test_setup_creates_four_players() -> void:
 	var sim := BumperBallsSim.new(4)

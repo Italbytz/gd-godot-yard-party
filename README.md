@@ -1,5 +1,7 @@
 # Party Games (Godot 4)
 
+Die Arcade-Ansichten zeigen einzelne Minispielergebnisse und eine ewige Rangliste nach Siegen mit überlebten Runden und gespielten Minispielen. Beide beginnen neu; alte Daten bleiben erhalten.
+
 Modulare 3D-Party-Minispielsammlung in Godot 4 (Clean-Room, MIT-Lizenz), inspiriert von klassischen Minispiel-Hits (*Mario Party*, *SuperTuxParty*).
 
 ## Enthaltene Minispiele

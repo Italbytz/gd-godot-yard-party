@@ -18,7 +18,7 @@ const ArcadePlayerCard = preload("res://addons/arcade_ui/arcade_player_card.gd")
 const ArcadeNameModal = preload("res://addons/arcade_ui/arcade_name_modal.gd")
 const ArcadePauseOverlay = preload("res://addons/arcade_ui/arcade_pause_overlay.gd")
 const ArcadeMatchOverOverlay = preload("res://addons/arcade_ui/arcade_match_over_overlay.gd")
-const ArcadeLeaderboard = preload("res://addons/arcade_ui/arcade_leaderboard.gd")
+const ArcadeRankings = preload("res://addons/arcade_ui/arcade_rankings.gd")
 const ArcadeDefaults = preload("res://addons/arcade_ui/arcade_defaults.gd")
 const ArcadeTouchOverlay = preload("res://addons/arcade_ui/arcade_touch_overlay.gd")
 
@@ -69,7 +69,8 @@ var _ui_pause: ArcadePauseOverlay
 var _ui_match_over: ArcadeMatchOverOverlay
 var _ui_name_modal: ArcadeNameModal
 var _ui_touch: ArcadeTouchOverlay
-var _couch_lb: ArcadeLeaderboard
+var _couch_lb: ArcadeRankings
+var _rankings_eternal := false
 
 func _ready() -> void:
 	_init_slot_defaults()
@@ -92,7 +93,7 @@ func _setup_ui() -> void:
 	_canvas = CanvasLayer.new()
 	add_child(_canvas)
 
-	_couch_lb = ArcadeLeaderboard.new("party_games")
+	_couch_lb = ArcadeRankings.new("party_games")
 
 	_hud_time = Label.new()
 	_hud_time.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -184,9 +185,12 @@ func _setup_ui() -> void:
 	lb_row.add_theme_constant_override("separation", 12)
 	_ui_shell.extra_box.add_child(lb_row)
 	_ui_lb_btn = Button.new()
-	_ui_lb_btn.text = "REFRESH"
+	_ui_lb_btn.text = "ANSICHT: HIGHSCORES"
 	_ui_lb_btn.custom_minimum_size = Vector2(180, 40)
-	_ui_lb_btn.pressed.connect(_refresh_lb)
+	_ui_lb_btn.pressed.connect(func():
+		_rankings_eternal = not _rankings_eternal
+		_refresh_lb()
+	)
 	lb_row.add_child(_ui_lb_btn)
 	var lb_reset := Button.new()
 	lb_reset.text = "RESET"
@@ -269,6 +273,7 @@ func _update_summary() -> void:
 
 func _refresh_lb() -> void:
 	if _ui_shell and _couch_lb:
+		_ui_lb_btn.text = "ANSICHT: EWIG" if _rankings_eternal else "ANSICHT: HIGHSCORES"
 		var lb_box := _ui_shell.extra_box.find_child("LbBox", true, false) as VBoxContainer
 		if lb_box == null:
 			var lb_scroll := ScrollContainer.new()
@@ -283,7 +288,7 @@ func _refresh_lb() -> void:
 			lb_scroll.add_child(lb_box)
 		if _ui_lb_label:
 			_ui_lb_label.visible = false
-		_couch_lb.populate_view(lb_box, "Siege", 8)
+		_couch_lb.populate_view(lb_box, "wins", {"wins": "SIEGE", "survived": "ÜBERLEBT", "bumper": "BUMPER", "hexagon": "HEXAGON"}, _rankings_eternal, -1, "survived")
 
 func _show_lobby() -> void:
 	_mode = Mode.LOBBY
@@ -433,15 +438,21 @@ func _handle_round_over(winners: Array[int]) -> void:
 	if _ui_touch:
 		_ui_touch.set_gameplay_active(false)
 	var w_names: Array[String] = []
-	var score_map := {}
 	for w_id in winners:
 		if w_id >= 1 and w_id <= 4:
 			_cup_scores[w_id - 1] += 1
 			w_names.append(_slot_names[w_id - 1])
-			score_map[_slot_names[w_id - 1]] = 1
 	if _couch_lb:
-		var all_n: Array[String] = [_slot_names[0], _slot_names[1], _slot_names[2], _slot_names[3]]
-		_couch_lb.record_match(all_n, w_names, _party_mix and _mix_round == 1, score_map)
+		for i in range(4):
+			var id := i + 1
+			var survived := false
+			if _mode == Mode.BUMPER_BALLS:
+				var sim: BumperBallsSim = _current_sim
+				survived = sim.balls[id].alive
+			elif _mode == Mode.HEXAGON_HEAT:
+				var sim: HexagonHeatSim = _current_sim
+				survived = sim.players[id].alive
+			_couch_lb.record_result(_slot_names[i], {"wins": int(winners.has(id)), "survived": int(survived), "bumper": int(_mode == Mode.BUMPER_BALLS), "hexagon": int(_mode == Mode.HEXAGON_HEAT)})
 		_refresh_lb()
 
 	var title := "UNENTSCHIEDEN!" if w_names.is_empty() else "🏆 SIEGER: %s 🏆" % ", ".join(w_names)
