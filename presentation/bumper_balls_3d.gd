@@ -55,14 +55,7 @@ func _setup_arena() -> void:
 	platform.mesh = cyl
 	platform.position.y = -0.6
 
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = MinigameStageKit.create_neon_grid_texture(Color(0.08, 0.12, 0.22), Color(0.18, 0.72, 1.0))
-	mat.uv1_scale = Vector3(6.0, 6.0, 1.0)
-	mat.roughness = 0.28
-	mat.metallic = 0.2
-	mat.rim_enabled = true
-	mat.rim = 0.5
-	platform.material_override = mat
+	platform.material_override = MinigameStageKit.create_glossy_floor_material(Color(0.07, 0.14, 0.24), Vector3(5.0, 5.0, 1.0))
 	add_child(platform)
 
 	# Leuchtender Neon-Warnring am Rand

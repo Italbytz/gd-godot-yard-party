@@ -31,11 +31,7 @@ func _ready() -> void:
 	fm.size = Vector3(16.0, 0.5, 10.0)
 	floor_m.mesh = fm
 	floor_m.position = Vector3(0.0, -0.25, 0.0)
-	var fmat := StandardMaterial3D.new()
-	fmat.albedo_texture = MinigameStageKit.create_neon_grid_texture(Color(0.07, 0.09, 0.16), Color(0.75, 0.22, 0.90))
-	fmat.uv1_scale = Vector3(5.0, 3.0, 1.0)
-	fmat.roughness = 0.5
-	floor_m.material_override = fmat
+	floor_m.material_override = MinigameStageKit.create_glossy_floor_material(Color(0.16, 0.08, 0.24), Vector3(4.0, 2.5, 1.0))
 	add_child(floor_m)
 
 	MinigameStageKit.add_neon_border(self, Vector3.ZERO, Vector2(16.0, 10.0), Color(0.95, 0.25, 0.85))

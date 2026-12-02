@@ -33,11 +33,7 @@ func _ready() -> void:
 	dbox.size = Vector3(HurdleSim.TRACK_HALF_W * 2.0 + 0.8, 0.5, 28.0)
 	deck.mesh = dbox
 	deck.position = Vector3(0.0, -0.25, -4.5)
-	var dmat := StandardMaterial3D.new()
-	dmat.albedo_texture = MinigameStageKit.create_neon_grid_texture(Color(0.08, 0.11, 0.19), Color(0.12, 0.65, 0.95))
-	dmat.uv1_scale = Vector3(4.0, 10.0, 1.0)
-	dmat.roughness = 0.55
-	deck.material_override = dmat
+	deck.material_override = MinigameStageKit.create_glossy_floor_material(Color(0.07, 0.14, 0.24), Vector3(3.0, 8.0, 1.0))
 	add_child(deck)
 
 	MinigameStageKit.add_neon_border(self, Vector3(0.0, 0.0, -4.5), Vector2(HurdleSim.TRACK_HALF_W * 2.0 + 0.8, 28.0), Color(0.15, 0.85, 1.0))
