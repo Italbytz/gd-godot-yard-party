@@ -19,6 +19,14 @@ const KernelCompilingSim = preload("res://core/kernel_compiling_sim.gd")
 const KernelCompiling3D = preload("res://presentation/kernel_compiling_3d.gd")
 const KernelCompilingAI = preload("res://core/kernel_compiling_ai.gd")
 
+const EscapeLavaSim = preload("res://core/escape_lava_sim.gd")
+const EscapeLava3D = preload("res://presentation/escape_lava_3d.gd")
+const EscapeLavaAI = preload("res://core/escape_lava_ai.gd")
+
+const BowlingSim = preload("res://core/bowling_sim.gd")
+const Bowling3D = preload("res://presentation/bowling_3d.gd")
+const BowlingAI = preload("res://core/bowling_ai.gd")
+
 const ArcadeArenaPicker = preload("res://addons/arcade_ui/arcade_arena_picker.gd")
 const ArcadeNav = preload("res://addons/arcade_ui/arcade_nav.gd")
 const ArcadeMenuShell = preload("res://addons/arcade_ui/arcade_menu_shell.gd")
@@ -34,7 +42,7 @@ const ArcadeCountdownOverlay = preload("res://addons/arcade_ui/arcade_countdown_
 const ArcadeAnnouncement = preload("res://addons/arcade_ui/arcade_announcement.gd")
 const ArcadeAudio = preload("res://addons/arcade_ui/arcade_audio.gd")
 
-enum Mode { LOBBY, BUMPER_BALLS, HEXAGON_HEAT, HURDLE, KERNEL_COMPILING }
+enum Mode { LOBBY, BUMPER_BALLS, HEXAGON_HEAT, HURDLE, KERNEL_COMPILING, ESCAPE_LAVA, BOWLING }
 enum CtrlMode { KB_WASD, KB_ARROWS, GP0, GP1, GP2, GP3, AI }
 
 const MINIGAMES := [
@@ -77,6 +85,26 @@ const MINIGAMES := [
 		"sim": KernelCompilingSim,
 		"view": KernelCompiling3D,
 		"ai": KernelCompilingAI
+	},
+	{
+		"mode": Mode.ESCAPE_LAVA,
+		"name": "ESCAPE FROM LAVA",
+		"desc": "Finde in jeder Etage die offenen Türen und entkomme der steigenden Lava!",
+		"tags": ["Geschick", "4 Spieler"],
+		"stat_key": "escape_lava",
+		"sim": EscapeLavaSim,
+		"view": EscapeLava3D,
+		"ai": EscapeLavaAI
+	},
+	{
+		"mode": Mode.BOWLING,
+		"name": "NEON BOWLING (1v3)",
+		"desc": "P1 rollt Energiekugeln — P2 bis P4 müssen ausweichen und springen!",
+		"tags": ["1 vs 3", "Geschick"],
+		"stat_key": "bowling",
+		"sim": BowlingSim,
+		"view": Bowling3D,
+		"ai": BowlingAI
 	}
 ]
 
@@ -89,7 +117,7 @@ const PLAYER_COLORS: Array[Color] = [
 
 var _mode: Mode = Mode.LOBBY
 var _selected_minigame_idx: int = 0
-var _minigame_pool: Array[int] = [0, 1, 2, 3]
+var _minigame_pool: Array[int] = [0, 1, 2, 3, 4, 5]
 var _party_mix: bool = false
 var _mix_round: int = 0
 var _round_over_shown: bool = false
@@ -346,7 +374,8 @@ func _refresh_lb() -> void:
 		_couch_lb.populate_view(lb_box, "wins", {
 			"wins": "SIEGE", "survived": "ÜBERLEBT",
 			"bumper": "BUMPER", "hexagon": "HEXAGON",
-			"hurdle": "HURDLE", "kernel": "KERNEL"
+			"hurdle": "HURDLE", "kernel": "KERNEL",
+			"escape_lava": "LAVA", "bowling": "BOWLING"
 		}, _rankings_eternal, -1, "survived")
 
 func _find_registry_entry(mode: Mode) -> Dictionary:

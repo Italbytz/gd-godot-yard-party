@@ -6,6 +6,10 @@ const HurdleSim = preload("res://core/hurdle_sim.gd")
 const HurdleAI = preload("res://core/hurdle_ai.gd")
 const KernelCompilingSim = preload("res://core/kernel_compiling_sim.gd")
 const KernelCompilingAI = preload("res://core/kernel_compiling_ai.gd")
+const EscapeLavaSim = preload("res://core/escape_lava_sim.gd")
+const EscapeLavaAI = preload("res://core/escape_lava_ai.gd")
+const BowlingSim = preload("res://core/bowling_sim.gd")
+const BowlingAI = preload("res://core/bowling_ai.gd")
 const Main = preload("res://presentation/main.gd")
 
 func _init() -> void:
@@ -85,11 +89,39 @@ func _init() -> void:
 	assert(kernel.get_stat_key() == "kernel")
 	print("  -> OK.")
 
-	print("[5/5] Main Orchestration & arcade_ui HUD...")
+	print("[5/7] EscapeLavaSim & AI...")
+	var r4 := RandomNumberGenerator.new()
+	r4.seed = 21
+	var lava := EscapeLavaSim.new(4, r4)
+	lava.start_round()
+	assert(lava.climbers.size() == 4)
+	var l_ais: Array = []
+	for i in range(1, 5):
+		l_ais.append(EscapeLavaAI.new(i))
+	for _s in range(120):
+		for ai in l_ais:
+			ai.update(lava)
+		lava.update(0.05)
+	assert(lava.get_stat_key() == "escape_lava")
+	print("  -> OK.")
+
+	print("[6/7] BowlingSim (1v3) & AI...")
+	var bowl := BowlingSim.new(4)
+	bowl.start_round()
+	assert(bowl.participants.size() == 4)
+	assert(bowl.participants[1].is_bowler == true)
+	bowl.bowler_cooldown = 0.0
+	bowl.set_player_input(1, Vector2.ZERO, true, true, false)
+	bowl.update(0.05)
+	assert(bowl.balls.size() == 1)
+	assert(bowl.get_stat_key() == "bowling")
+	print("  -> OK.")
+
+	print("[7/7] Main Orchestration & arcade_ui HUD (6 Minigames)...")
 	var game := Main.new()
 	root.add_child(game)
 	game._ready()
-	assert(game.MINIGAMES.size() == 4)
+	assert(game.MINIGAMES.size() == 6)
 	for mg in game.MINIGAMES:
 		game._start_game(mg["mode"])
 		assert(game._current_sim != null)
