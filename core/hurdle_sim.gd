@@ -125,9 +125,9 @@ func update(dt: float) -> void:
 		r.y += r.vel_y * dt
 		if r.y > 0.0 or r.vel_y > 0.0:
 			r.vel_y -= GRAVITY * dt
-			if r.y <= 0.0:
-				r.y = 0.0
-				r.vel_y = 0.0
+		if r.y <= 0.0:
+			r.y = 0.0
+			r.vel_y = 0.0
 
 		r.pos.x = clampf(r.pos.x + r.input_dir.x * MOVE_SPEED * dt, -TRACK_HALF_W + 0.45, TRACK_HALF_W - 0.45)
 		r.pos.y = maxf(TRACK_MIN_Z, r.pos.y + (r.input_dir.y * MOVE_SPEED * 0.75 + r.vel_z) * dt)

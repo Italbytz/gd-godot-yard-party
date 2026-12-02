@@ -3,6 +3,7 @@ extends Node3D
 ## 3D-Bühne für Hurdle (SuperTuxParty-inspiriert).
 
 const MinigameAvatar = preload("res://presentation/minigame_avatar.gd")
+const MinigameStageKit = preload("res://presentation/minigame_stage_kit.gd")
 const HurdleSim = preload("res://core/hurdle_sim.gd")
 
 const PLAYER_COLORS: Array[Color] = [
@@ -19,37 +20,27 @@ var _stripes: Array[MeshInstance3D] = []
 var _hurdle_mat: StandardMaterial3D
 
 func _ready() -> void:
-	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-55, 35, 0)
-	light.light_energy = 1.25
-	light.shadow_enabled = true
-	add_child(light)
-
-	var env := WorldEnvironment.new()
-	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.07, 0.12, 0.20)
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.45, 0.52, 0.65)
-	env.environment = e
-	add_child(env)
+	MinigameStageKit.setup_neon_environment(self, Color(0.03, 0.04, 0.09), Color(0.15, 0.85, 1.0))
 
 	var cam := Camera3D.new()
 	cam.position = Vector3(0.0, 9.2, 12.2)
 	cam.look_at_from_position(cam.position, Vector3(0.0, 0.5, -1.5), Vector3.UP)
 	add_child(cam)
 
-	# Track deck
+	# Neon-Grid Track deck
 	var deck := MeshInstance3D.new()
 	var dbox := BoxMesh.new()
 	dbox.size = Vector3(HurdleSim.TRACK_HALF_W * 2.0 + 0.8, 0.5, 28.0)
 	deck.mesh = dbox
 	deck.position = Vector3(0.0, -0.25, -4.5)
 	var dmat := StandardMaterial3D.new()
-	dmat.albedo_color = Color(0.24, 0.28, 0.36)
-	dmat.roughness = 0.78
+	dmat.albedo_texture = MinigameStageKit.create_neon_grid_texture(Color(0.08, 0.11, 0.19), Color(0.12, 0.65, 0.95))
+	dmat.uv1_scale = Vector3(4.0, 10.0, 1.0)
+	dmat.roughness = 0.55
 	deck.material_override = dmat
 	add_child(deck)
+
+	MinigameStageKit.add_neon_border(self, Vector3(0.0, 0.0, -4.5), Vector2(HurdleSim.TRACK_HALF_W * 2.0 + 0.8, 28.0), Color(0.15, 0.85, 1.0))
 
 	# Scrolling speed stripes
 	var smat := StandardMaterial3D.new()
@@ -99,7 +90,7 @@ func _process(delta: float) -> void:
 		var node: Node3D = _runner_nodes.get(id)
 		if node:
 			node.visible = r.alive
-			node.position = Vector3(r.pos.x, r.y, r.pos.y)
+			node.position = Vector3(r.pos.x, maxf(0.0, r.y), r.pos.y)
 
 	# Sync hurdles
 	var active_ids: Dictionary = {}

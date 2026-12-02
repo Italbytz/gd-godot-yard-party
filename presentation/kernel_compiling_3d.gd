@@ -3,6 +3,7 @@ extends Node3D
 ## 3D-Bühne für Kernel Compiling (SuperTuxParty-inspiriert).
 
 const MinigameAvatar = preload("res://presentation/minigame_avatar.gd")
+const MinigameStageKit = preload("res://presentation/minigame_stage_kit.gd")
 const KernelCompilingSim = preload("res://core/kernel_compiling_sim.gd")
 
 const PLAYER_COLORS: Array[Color] = [
@@ -18,22 +19,7 @@ var _screen_mats: Dictionary = {}
 var _beacon_mat: StandardMaterial3D
 
 func _ready() -> void:
-	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-50, 30, 0)
-	light.light_energy = 1.2
-	light.shadow_enabled = true
-	add_child(light)
-
-	var env := WorldEnvironment.new()
-	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.05, 0.08, 0.14)
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.35, 0.42, 0.55)
-	e.glow_enabled = true
-	e.glow_intensity = 0.5
-	env.environment = e
-	add_child(env)
+	MinigameStageKit.setup_neon_environment(self, Color(0.03, 0.04, 0.09), Color(0.95, 0.25, 0.85))
 
 	var cam := Camera3D.new()
 	cam.position = Vector3(0.0, 6.2, 10.5)
@@ -46,9 +32,13 @@ func _ready() -> void:
 	floor_m.mesh = fm
 	floor_m.position = Vector3(0.0, -0.25, 0.0)
 	var fmat := StandardMaterial3D.new()
-	fmat.albedo_color = Color(0.14, 0.18, 0.25)
+	fmat.albedo_texture = MinigameStageKit.create_neon_grid_texture(Color(0.07, 0.09, 0.16), Color(0.75, 0.22, 0.90))
+	fmat.uv1_scale = Vector3(5.0, 3.0, 1.0)
+	fmat.roughness = 0.5
 	floor_m.material_override = fmat
 	add_child(floor_m)
+
+	MinigameStageKit.add_neon_border(self, Vector3.ZERO, Vector2(16.0, 10.0), Color(0.95, 0.25, 0.85))
 
 	# Central prompt beacon
 	var beacon := MeshInstance3D.new()

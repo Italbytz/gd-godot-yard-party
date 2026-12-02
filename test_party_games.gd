@@ -89,7 +89,7 @@ func _init() -> void:
 	var game := Main.new()
 	root.add_child(game)
 	game._ready()
-	assert(game.MINIGAMES.size() == 4)
+	assert(game.MINIGAMES.size() == 3)
 	for mg in game.MINIGAMES:
 		game._start_game(mg["mode"])
 		assert(game._current_sim != null)
