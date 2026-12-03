@@ -27,6 +27,18 @@ const BowlingSim = preload("res://core/bowling_sim.gd")
 const Bowling3D = preload("res://presentation/bowling_3d.gd")
 const BowlingAI = preload("res://core/bowling_ai.gd")
 
+const HarvestFoodSim = preload("res://core/harvest_food_sim.gd")
+const HarvestFood3D = preload("res://presentation/harvest_food_3d.gd")
+const HarvestFoodAI = preload("res://core/harvest_food_ai.gd")
+
+const LaserLeapSim = preload("res://core/laser_leap_sim.gd")
+const LaserLeap3D = preload("res://presentation/laser_leap_3d.gd")
+const LaserLeapAI = preload("res://core/laser_leap_ai.gd")
+
+const SignalFlagSim = preload("res://core/signal_flag_sim.gd")
+const SignalFlag3D = preload("res://presentation/signal_flag_3d.gd")
+const SignalFlagAI = preload("res://core/signal_flag_ai.gd")
+
 const ArcadeArenaPicker = preload("res://addons/arcade_ui/arcade_arena_picker.gd")
 const ArcadeNav = preload("res://addons/arcade_ui/arcade_nav.gd")
 const ArcadeMenuShell = preload("res://addons/arcade_ui/arcade_menu_shell.gd")
@@ -42,7 +54,7 @@ const ArcadeCountdownOverlay = preload("res://addons/arcade_ui/arcade_countdown_
 const ArcadeAnnouncement = preload("res://addons/arcade_ui/arcade_announcement.gd")
 const ArcadeAudio = preload("res://addons/arcade_ui/arcade_audio.gd")
 
-enum Mode { LOBBY, BUMPER_BALLS, HEXAGON_HEAT, HURDLE, KERNEL_COMPILING, ESCAPE_LAVA, BOWLING }
+enum Mode { LOBBY, BUMPER_BALLS, HEXAGON_HEAT, HURDLE, KERNEL_COMPILING, ESCAPE_LAVA, BOWLING, HARVEST_FOOD, LASER_LEAP, SIGNAL_FLAG }
 enum CtrlMode { KB_WASD, KB_ARROWS, GP0, GP1, GP2, GP3, AI }
 
 const MINIGAMES := [
@@ -105,6 +117,36 @@ const MINIGAMES := [
 		"sim": BowlingSim,
 		"view": Bowling3D,
 		"ai": BowlingAI
+	},
+	{
+		"mode": Mode.HARVEST_FOOD,
+		"name": "NEON HARVEST",
+		"desc": "Sammle Energiekristalle in der Arena und bringe sie in deine Zielzone!",
+		"tags": ["Sammeln", "4 Spieler"],
+		"stat_key": "harvest",
+		"sim": HarvestFoodSim,
+		"view": HarvestFood3D,
+		"ai": HarvestFoodAI
+	},
+	{
+		"mode": Mode.LASER_LEAP,
+		"name": "LASER LEAP",
+		"desc": "Springe im richtigen Moment über den rotierenden Neon-Laserstrahl!",
+		"tags": ["Timing", "4 Spieler"],
+		"stat_key": "laser_leap",
+		"sim": LaserLeapSim,
+		"view": LaserLeap3D,
+		"ai": LaserLeapAI
+	},
+	{
+		"mode": Mode.SIGNAL_FLAG,
+		"name": "SIGNAL FLAG",
+		"desc": "Reagiere nur auf echte Kommandos — bei roten Bluffs Finger weg von den Tasten!",
+		"tags": ["Reaktion", "4 Spieler"],
+		"stat_key": "signal_flag",
+		"sim": SignalFlagSim,
+		"view": SignalFlag3D,
+		"ai": SignalFlagAI
 	}
 ]
 
@@ -117,7 +159,7 @@ const PLAYER_COLORS: Array[Color] = [
 
 var _mode: Mode = Mode.LOBBY
 var _selected_minigame_idx: int = 0
-var _minigame_pool: Array[int] = [0, 1, 2, 3, 4, 5]
+var _minigame_pool: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 8]
 var _party_mix: bool = false
 var _mix_round: int = 0
 var _round_over_shown: bool = false
@@ -375,7 +417,8 @@ func _refresh_lb() -> void:
 			"wins": "SIEGE", "survived": "ÜBERLEBT",
 			"bumper": "BUMPER", "hexagon": "HEXAGON",
 			"hurdle": "HURDLE", "kernel": "KERNEL",
-			"escape_lava": "LAVA", "bowling": "BOWLING"
+			"escape_lava": "LAVA", "bowling": "BOWLING",
+			"harvest": "HARVEST", "laser_leap": "LASER", "signal_flag": "SIGNAL"
 		}, _rankings_eternal, -1, "survived")
 
 func _find_registry_entry(mode: Mode) -> Dictionary:

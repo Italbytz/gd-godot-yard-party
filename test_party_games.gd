@@ -10,6 +10,12 @@ const EscapeLavaSim = preload("res://core/escape_lava_sim.gd")
 const EscapeLavaAI = preload("res://core/escape_lava_ai.gd")
 const BowlingSim = preload("res://core/bowling_sim.gd")
 const BowlingAI = preload("res://core/bowling_ai.gd")
+const HarvestFoodSim = preload("res://core/harvest_food_sim.gd")
+const HarvestFoodAI = preload("res://core/harvest_food_ai.gd")
+const LaserLeapSim = preload("res://core/laser_leap_sim.gd")
+const LaserLeapAI = preload("res://core/laser_leap_ai.gd")
+const SignalFlagSim = preload("res://core/signal_flag_sim.gd")
+const SignalFlagAI = preload("res://core/signal_flag_ai.gd")
 const Main = preload("res://presentation/main.gd")
 
 func _init() -> void:
@@ -117,11 +123,59 @@ func _init() -> void:
 	assert(bowl.get_stat_key() == "bowling")
 	print("  -> OK.")
 
-	print("[7/7] Main Orchestration & arcade_ui HUD (6 Minigames)...")
+	print("[7/10] HarvestFoodSim & AI...")
+	var r5 := RandomNumberGenerator.new()
+	r5.seed = 33
+	var harv := HarvestFoodSim.new(4, r5)
+	harv.start_round()
+	assert(harv.harvesters.size() == 4)
+	assert(harv.items.size() >= 4)
+	var hv_ais: Array = []
+	for i in range(1, 5):
+		hv_ais.append(HarvestFoodAI.new(i))
+	for _s in range(140):
+		for ai in hv_ais:
+			ai.update(harv)
+		harv.update(0.05)
+	assert(harv.get_stat_key() == "harvest")
+	print("  -> OK.")
+
+	print("[8/10] LaserLeapSim & AI...")
+	var las := LaserLeapSim.new(4)
+	las.start_round()
+	assert(las.jumpers.size() == 4)
+	las.set_player_input(1, Vector2.ZERO, true, true, false)
+	las.update(0.05)
+	assert(las.jumpers[1].y > 0.0)
+	var ll_ais: Array = []
+	for i in range(1, 5):
+		ll_ais.append(LaserLeapAI.new(i))
+	for _s in range(100):
+		for ai in ll_ais:
+			ai.update(las)
+		las.update(0.05)
+	assert(las.get_stat_key() == "laser_leap")
+	print("  -> OK.")
+
+	print("[9/10] SignalFlagSim & AI...")
+	var r6 := RandomNumberGenerator.new()
+	r6.seed = 55
+	var sig := SignalFlagSim.new(4, r6)
+	sig.start_round()
+	assert(sig.reactors.size() == 4)
+	for _s in range(25):
+		sig.update(0.05)
+		if sig.phase == SignalFlagSim.Phase.ACTIVE:
+			break
+	assert(sig.phase == SignalFlagSim.Phase.ACTIVE)
+	assert(sig.get_stat_key() == "signal_flag")
+	print("  -> OK.")
+
+	print("[10/10] Main Orchestration & arcade_ui HUD (9 Minigames)...")
 	var game := Main.new()
 	root.add_child(game)
 	game._ready()
-	assert(game.MINIGAMES.size() == 6)
+	assert(game.MINIGAMES.size() == 9)
 	for mg in game.MINIGAMES:
 		game._start_game(mg["mode"])
 		assert(game._current_sim != null)
