@@ -22,10 +22,10 @@ class Ball:
 		pos = p_pos
 
 const ARENA_RADIUS := 7.5
-const ACCEL := 26.0
-const MAX_SPEED := 8.5
-const FRICTION := 4.5
-const BUMP_BOUNCE := 1.75
+const ACCEL := 18.5
+const MAX_SPEED := 9.0
+const FRICTION := 1.8
+const BUMP_BOUNCE := 1.85
 const MASS := 1.0
 
 var balls: Dictionary = {} # id -> Ball
