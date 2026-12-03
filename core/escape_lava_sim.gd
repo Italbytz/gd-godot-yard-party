@@ -33,7 +33,7 @@ var climbers: Dictionary = {}
 var locked_doors: Array[int] = [] # floor_idx -> locked door index (0..2)
 var revealed_doors: Dictionary = {} # "floor_door" -> bool (is_open)
 var lava_y: float = -2.8
-var lava_speed: float = 0.58
+var lava_speed: float = 0.48
 var _escaped_order: Array[int] = []
 var _eliminated_order: Array[int] = []
 var _rng: RandomNumberGenerator

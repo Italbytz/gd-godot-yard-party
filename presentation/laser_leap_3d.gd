@@ -21,7 +21,7 @@ func _ready() -> void:
 	MinigameStageKit.setup_neon_environment(self, Color(0.03, 0.02, 0.07), Color(1.0, 0.18, 0.55))
 
 	var cam := Camera3D.new()
-	cam.position = Vector3(0.0, 9.0, 9.8)
+	cam.position = Vector3(0.0, 10.8, 11.8)
 	cam.look_at_from_position(cam.position, Vector3(0.0, 0.4, 0.0), Vector3.UP)
 	add_child(cam)
 

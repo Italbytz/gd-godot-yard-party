@@ -14,6 +14,7 @@ const BOWLER_Z := 6.8
 const BALL_SPEED := 15.5
 const BALL_RADIUS := 0.85
 const SHOT_COOLDOWN := 0.95
+const TURN_DURATION := 9.0
 const GRAVITY := 24.0
 const JUMP_VEL := 8.8
 
@@ -24,6 +25,7 @@ class Participant:
 	var y: float = 0.0
 	var vel_y: float = 0.0
 	var alive: bool = true
+	var score: int = 0
 	var placement: int = 0
 	var input_dir: Vector2 = Vector2.ZERO
 	var action_queued: bool = false
@@ -45,20 +47,44 @@ class BowlingBall:
 var participants: Dictionary = {}
 var balls: Array[BowlingBall] = []
 var bowler_cooldown: float = 0.0
+var current_bowler_id: int = 1
+var turn_index: int = 0
+var turn_elapsed: float = 0.0
+var total_turns: int = 4
 var _next_ball_id: int = 1
 
 func _init(player_count: int = 4) -> void:
-	time_limit_s = 35.0
 	setup_players(player_count)
 
 func setup_players(count: int) -> void:
 	participants.clear()
 	balls.clear()
+	total_turns = maxi(1, count)
+	time_limit_s = float(total_turns) * TURN_DURATION
+	for i in range(count):
+		participants[i + 1] = Participant.new(i + 1, i == 0, Vector2.ZERO)
+	_start_turn(0)
+
+func _start_turn(t_idx: int) -> void:
+	turn_index = t_idx
+	turn_elapsed = 0.0
+	current_bowler_id = t_idx + 1
 	bowler_cooldown = 0.25
-	participants[1] = Participant.new(1, true, Vector2(0.0, BOWLER_Z))
-	for i in range(1, count):
-		var x := -2.6 + float(i - 1) * 2.6
-		participants[i + 1] = Participant.new(i + 1, false, Vector2(x, -2.0))
+	balls.clear()
+	var runner_slot := 0
+	for id in participants:
+		var p: Participant = participants[id]
+		p.y = 0.0
+		p.vel_y = 0.0
+		p.alive = true
+		p.action_queued = false
+		p.is_bowler = (id == current_bowler_id)
+		if p.is_bowler:
+			p.pos = Vector2(0.0, BOWLER_Z)
+		else:
+			var x := -2.6 + float(runner_slot) * 2.6
+			p.pos = Vector2(x, -2.0)
+			runner_slot += 1
 
 func set_player_input(player_id: int, move: Vector2, _action_a: bool = false, action_a_just: bool = false, _action_b_just: bool = false) -> void:
 	var p: Participant = participants.get(player_id)
@@ -73,32 +99,25 @@ func get_player_alive(player_id: int) -> bool:
 
 func get_player_score(player_id: int) -> int:
 	var p: Participant = participants.get(player_id)
-	if p == null:
-		return 0
-	if p.is_bowler:
-		var knocked := 0
-		for id in participants:
-			if id != 1 and not participants[id].alive:
-				knocked += 1
-		return knocked * 50
-	return 100 if p.alive else 0
+	return p.score if p != null else 0
 
 func get_stat_key() -> String:
 	return "bowling"
 
 func get_announcement_text() -> String:
-	if time_elapsed_s < 0.2:
-		return "1 vs 3 — AUSWEICHEN!"
+	if turn_elapsed < 1.35:
+		return "P%d BOWLT!" % current_bowler_id
 	return ""
 
 func update(dt: float) -> void:
 	if state != State.RUNNING:
 		return
 	time_elapsed_s += dt
+	turn_elapsed += dt
 	bowler_cooldown = maxf(0.0, bowler_cooldown - dt)
 
-	# 1. Bowler (Player 1)
-	var bowler: Participant = participants.get(1)
+	# 1. Active Bowler
+	var bowler: Participant = participants.get(current_bowler_id)
 	if bowler:
 		bowler.pos.x = clampf(bowler.pos.x + bowler.input_dir.x * 7.2 * dt, -LANE_HALF_W + 0.8, LANE_HALF_W - 0.8)
 		if bowler.action_queued and bowler_cooldown <= 0.0:
@@ -138,24 +157,33 @@ func update(dt: float) -> void:
 		for b in balls:
 			if p.pos.distance_to(b.pos) < b.radius + 0.42 and p.y < b.radius * 1.25:
 				p.alive = false
+				if bowler:
+					bowler.score += 35
 				runner_eliminated.emit(id)
 				break
 		if p.alive:
 			alive_runners += 1
 
-	if alive_runners == 0 or time_elapsed_s >= time_limit_s:
-		_finish_round(alive_runners == 0)
+	if alive_runners == 0 or turn_elapsed >= TURN_DURATION:
+		for id in participants:
+			var rp: Participant = participants[id]
+			if not rp.is_bowler and rp.alive:
+				rp.score += 25
+		if turn_index + 1 < total_turns:
+			_start_turn(turn_index + 1)
+		else:
+			_finish_round()
 
-func _finish_round(bowler_won: bool) -> void:
+func _finish_round() -> void:
 	if state == State.FINISHED:
 		return
 	state = State.FINISHED
-	for id in participants:
-		var p: Participant = participants[id]
-		if p.is_bowler:
-			p.placement = 1 if bowler_won else 2
-		else:
-			p.placement = 2 if bowler_won else (1 if p.alive else 3)
+	var ordered: Array = participants.values()
+	ordered.sort_custom(func(a: Participant, b: Participant) -> bool: return a.score > b.score)
+	var top_score: int = ordered[0].score if not ordered.is_empty() else 0
+	for i in range(ordered.size()):
+		var part: Participant = ordered[i]
+		part.placement = 1 if part.score == top_score else (i + 1)
 	round_ended.emit(get_winner_ids())
 
 func get_winner_ids() -> Array[int]:

@@ -23,8 +23,8 @@ func _ready() -> void:
 	MinigameStageKit.setup_neon_environment(self, Color(0.04, 0.02, 0.05), Color(1.0, 0.35, 0.12))
 
 	_camera = Camera3D.new()
-	_camera.position = Vector3(0.0, 5.5, 11.2)
-	_camera.look_at_from_position(_camera.position, Vector3(0.0, 1.5, 0.0), Vector3.UP)
+	_camera.position = Vector3(0.0, 7.8, 10.2)
+	_camera.look_at_from_position(_camera.position, Vector3(0.0, 0.8, -1.0), Vector3.UP)
 	add_child(_camera)
 
 	# Rising Neon Lava
@@ -63,7 +63,7 @@ func _ready() -> void:
 			dmat.albedo_color = Color(0.25, 0.65, 0.95)
 			dmat.emission_enabled = true
 			dmat.emission = Color(0.20, 0.60, 0.95)
-			dmat.emission_energy_multiplier = 0.8
+			dmat.emission_energy_multiplier = 1.15
 			door.material_override = dmat
 			add_child(door)
 			_door_mats["%d_%d" % [f, d_idx]] = dmat
@@ -96,18 +96,23 @@ func _process(delta: float) -> void:
 	if _lava_mesh:
 		_lava_mesh.position.y = _sim.lava_y
 
-	var max_y := 0.0
+	var focus_y := 999.0
+	var any_active := false
 	for id in _sim.climbers:
 		var c: EscapeLavaSim.Climber = _sim.climbers[id]
 		var node: Node3D = _climber_nodes.get(id)
 		var fy := float(c.floor_idx) * EscapeLavaSim.FLOOR_HEIGHT
 		if c.alive and not c.escaped:
-			max_y = maxf(max_y, fy)
+			focus_y = minf(focus_y, fy)
+			any_active = true
 		if node:
 			node.visible = c.alive and not c.escaped
 			node.position = Vector3(c.pos.x, fy, c.pos.y)
 
+	if not any_active:
+		focus_y = maxf(0.0, _sim.lava_y + 1.5)
+
 	if _camera:
-		var target_cam := Vector3(0.0, max_y + 5.2, 11.2)
+		var target_cam := Vector3(0.0, focus_y + 7.8, 10.2)
 		_camera.position = _camera.position.lerp(target_cam, clampf(4.0 * delta, 0.0, 1.0))
-		_camera.look_at(Vector3(0.0, max_y + 1.2, -0.5), Vector3.UP)
+		_camera.look_at(Vector3(0.0, focus_y + 0.8, -1.0), Vector3.UP)

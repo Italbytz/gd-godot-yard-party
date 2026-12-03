@@ -63,6 +63,7 @@ func _process(delta: float) -> void:
 		var node: Node3D = _player_nodes.get(id)
 		if node:
 			node.visible = p.alive
+			node.rotation.y = PI if p.is_bowler else 0.0
 			node.position = Vector3(p.pos.x, maxf(0.0, p.y), p.pos.y)
 
 	var active_balls: Dictionary = {}

@@ -8,18 +8,18 @@ signal item_scored(player_id: int, points: int)
 signal item_dropped(player_id: int)
 signal round_ended(winner_ids: Array[int])
 
-const ARENA_HALF_W := 5.6
-const ARENA_HALF_D := 4.2
+const ARENA_HALF_W := 8.5
+const ARENA_HALF_D := 6.5
 const MOVE_SPEED := 6.6
 const PICKUP_RADIUS := 0.85
 const BUMP_RADIUS := 1.05
-const MAX_ITEMS := 6
+const MAX_ITEMS := 9
 
 const GOAL_POSITIONS: Array[Vector2] = [
-	Vector2(-4.4, 3.0),
-	Vector2(4.4, 3.0),
-	Vector2(-4.4, -3.0),
-	Vector2(4.4, -3.0)
+	Vector2(-7.0, 5.0),
+	Vector2(7.0, 5.0),
+	Vector2(-7.0, -5.0),
+	Vector2(7.0, -5.0)
 ]
 
 class Harvester:
@@ -65,7 +65,7 @@ func setup_players(count: int) -> void:
 	for i in range(count):
 		var g := GOAL_POSITIONS[i % GOAL_POSITIONS.size()]
 		harvesters[i + 1] = Harvester.new(i + 1, g * 0.72)
-	for _k in range(4):
+	for _k in range(6):
 		_spawn_item()
 
 func set_player_input(player_id: int, move: Vector2, _action_a: bool = false, _action_a_just: bool = false, _action_b_just: bool = false) -> void:
@@ -95,7 +95,7 @@ func update(dt: float) -> void:
 	_spawn_timer -= dt
 	if _spawn_timer <= 0.0 and items.size() < MAX_ITEMS:
 		_spawn_item()
-		_spawn_timer = 1.15
+		_spawn_timer = 0.85
 
 	for id in harvesters:
 		var h: Harvester = harvesters[id]
@@ -144,8 +144,8 @@ func _drop_item(h: Harvester) -> void:
 	item_dropped.emit(h.id)
 
 func _spawn_item() -> void:
-	var px := _rng.randf_range(-2.8, 2.8)
-	var pz := _rng.randf_range(-2.2, 2.2)
+	var px := _rng.randf_range(-5.2, 5.2)
+	var pz := _rng.randf_range(-3.8, 3.8)
 	var val := 3 if _rng.randf() < 0.22 else 1
 	items.append(HarvestItem.new(_next_item_id, Vector2(px, pz), val))
 	_next_item_id += 1
