@@ -1,7 +1,7 @@
 class_name PartySoundManager
 extends Node
 
-## Audio manager for Couch Party: FluidSynth music loops + SoX-processed SFX pool.
+## Audio manager for Yard Party: FluidSynth music loops + SoX-processed SFX pool.
 ## Connects automatically to MinigameBase signals via bind_sim().
 
 var _is_headless: bool = false

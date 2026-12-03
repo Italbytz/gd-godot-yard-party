@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-CLI Asset Pipeline for gd-godot-couch-party:
+CLI Asset Pipeline for gd-godot-yard-party:
   1. 3 Seamless Party-Arcade Music Loops via FluidSynth + FFmpeg:
        - music_lobby.ogg (122 BPM, 4 bars)
        - music_minigame.ogg (140 BPM, 8 bars)
@@ -52,7 +52,7 @@ def generate_music() -> None:
     bar_len = tpq * 4
     s16 = tpq // 4
 
-    # 1. Lobby Theme: "Couch Party Warmup" (122 BPM, 4 bars, F Major / Lydian vibe)
+    # 1. Lobby Theme: "Yard Party Warmup" (122 BPM, 4 bars, F Major / Lydian vibe)
     ev_l = [
         (0, b"\xFF\x51\x03" + struct.pack(">I", int(60_000_000 / 122))[1:]),
         (0, bytes([0xC0, 12])), (0, bytes([0xC1, 33])), (0, bytes([0xC2, 61])),  # Marimba, Finger Bass, Brass
@@ -229,7 +229,7 @@ def generate_sfx() -> None:
 
 
 if __name__ == "__main__":
-    print("Building Couch Party audio assets...")
+    print("Building Yard Party audio assets...")
     generate_music()
     generate_sfx()
     print("Done.")
