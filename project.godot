@@ -1,12 +1,12 @@
 ; Engine configuration file.
-; Party Games 3D (Godot 4)
+; Neon Party (Godot 4)
 ; Modular Party Minigame Suite
 
 config_version=5
 
 [application]
 
-config/name="Party Games"
+config/name="Neon Party"
 config/description="Modular 3D Party Minigame Suite in Godot 4"
 run/main_scene="res://presentation/main.tscn"
 config/features=PackedStringArray("4.3", "Forward Plus")

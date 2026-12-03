@@ -295,7 +295,7 @@ func _setup_ui() -> void:
 	_canvas.add_child(_countdown)
 
 	# --- ArcadeMenuShell ---
-	_ui_shell = ArcadeMenuShell.new("PARTY GAMES 3D")
+	_ui_shell = ArcadeMenuShell.new("NEON PARTY")
 	_ui_shell.apply_theme_preset(ArcadeTheme.Preset.RETRO_GOLD)
 	_canvas.add_child(_ui_shell)
 	_ui_shell.start_requested.connect(_start_selected_series)

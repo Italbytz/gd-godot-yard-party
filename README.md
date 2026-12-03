@@ -1,4 +1,4 @@
-# Party Games (Godot 4)
+# Neon Party (Godot 4)
 
 Die Arcade-Ansichten zeigen einzelne Minispielergebnisse und eine ewige Rangliste nach Siegen mit überlebten Runden und gespielten Minispielen. Beide beginnen neu; alte Daten bleiben erhalten.
 
