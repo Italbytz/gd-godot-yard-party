@@ -16,6 +16,8 @@ const LaserLeapSim = preload("res://core/laser_leap_sim.gd")
 const LaserLeapAI = preload("res://core/laser_leap_ai.gd")
 const SignalFlagSim = preload("res://core/signal_flag_sim.gd")
 const SignalFlagAI = preload("res://core/signal_flag_ai.gd")
+const BoatRallySim = preload("res://core/boat_rally_sim.gd")
+const BoatRallyAI = preload("res://core/boat_rally_ai.gd")
 const Main = preload("res://presentation/main.gd")
 
 func _init() -> void:
@@ -171,16 +173,34 @@ func _init() -> void:
 	assert(sig.get_stat_key() == "signal_flag")
 	print("  -> OK.")
 
-	print("[10/10] Main Orchestration & arcade_ui HUD (9 Minigames)...")
+	print("[10/11] BoatRallySim & AI...")
+	var r7 := RandomNumberGenerator.new()
+	r7.seed = 77
+	var boat := BoatRallySim.new(4, r7)
+	boat.start_round()
+	assert(boat.boats.size() == 4)
+	assert(boat.mines.size() > 0)
+	var b_ais: Array = []
+	for i in range(1, 5):
+		b_ais.append(BoatRallyAI.new(i))
+	for _s in range(140):
+		for ai in b_ais:
+			ai.update(boat)
+		boat.update(0.05)
+	assert(boat.boats[1].progress > 10.0)
+	assert(boat.get_stat_key() == "boat_rally")
+	print("  -> OK.")
+
+	print("[11/11] Main Orchestration & arcade_ui HUD (10 Minigames)...")
 	var game := Main.new()
 	root.add_child(game)
 	game._ready()
-	assert(game.MINIGAMES.size() == 9)
+	assert(game.MINIGAMES.size() == 10)
 	game._ui_arena_picker.set_filtered_enabled(false)
 	assert(game._ui_arena_picker.get_enabled_ids().size() == 0)
 	assert(game._minigame_pool.is_empty())
 	game._ui_arena_picker.set_filtered_enabled(true)
-	assert(game._minigame_pool.size() == 9)
+	assert(game._minigame_pool.size() == 10)
 	for mg in game.MINIGAMES:
 		game._start_game(mg["mode"])
 		assert(game._current_sim != null)
