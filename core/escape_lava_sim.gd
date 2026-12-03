@@ -67,11 +67,17 @@ func get_player_alive(player_id: int) -> bool:
 	var c: Climber = climbers.get(player_id)
 	return c != null and c.alive
 
+const ESCAPE_BONUSES: Array[int] = [30, 15, 5, 0]
+
 func get_player_score(player_id: int) -> int:
 	var c: Climber = climbers.get(player_id)
 	if c == null:
 		return 0
-	return (FLOOR_COUNT if c.escaped else c.floor_idx) * 25
+	if c.escaped:
+		var idx := _escaped_order.find(player_id)
+		var bonus: int = ESCAPE_BONUSES[idx] if (idx >= 0 and idx < ESCAPE_BONUSES.size()) else 0
+		return FLOOR_COUNT * 25 + bonus
+	return c.floor_idx * 25
 
 func get_stat_key() -> String:
 	return "escape_lava"
