@@ -176,6 +176,11 @@ func _init() -> void:
 	root.add_child(game)
 	game._ready()
 	assert(game.MINIGAMES.size() == 9)
+	game._ui_arena_picker.set_filtered_enabled(false)
+	assert(game._ui_arena_picker.get_enabled_ids().size() == 0)
+	assert(game._minigame_pool.is_empty())
+	game._ui_arena_picker.set_filtered_enabled(true)
+	assert(game._minigame_pool.size() == 9)
 	for mg in game.MINIGAMES:
 		game._start_game(mg["mode"])
 		assert(game._current_sim != null)

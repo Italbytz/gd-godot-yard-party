@@ -262,7 +262,7 @@ func _setup_ui() -> void:
 
 	# ARENA (= Minispiel-Auswahl aus Registry)
 	_ui_arena_picker = ArcadeArenaPicker.new()
-	_ui_arena_picker.min_enabled = 1
+	_ui_arena_picker.min_enabled = 0
 	var pg_items: Array[Dictionary] = []
 	for i in range(MINIGAMES.size()):
 		var mg: Dictionary = MINIGAMES[i]
@@ -283,11 +283,10 @@ func _setup_ui() -> void:
 		_minigame_pool.clear()
 		for s in ids:
 			_minigame_pool.append(int(s))
-		if _minigame_pool.is_empty():
-			_minigame_pool = [0]
-		if not _minigame_pool.has(_selected_minigame_idx):
+		if not _minigame_pool.is_empty() and not _minigame_pool.has(_selected_minigame_idx):
 			_selected_minigame_idx = _minigame_pool[0]
 		_update_arena_ui()
+		_update_match_ui()
 		_update_summary()
 	)
 	_ui_shell.arena_box.add_child(_ui_arena_picker)
