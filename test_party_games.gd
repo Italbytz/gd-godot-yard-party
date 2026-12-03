@@ -18,6 +18,8 @@ const SignalFlagSim = preload("res://core/signal_flag_sim.gd")
 const SignalFlagAI = preload("res://core/signal_flag_ai.gd")
 const BoatRallySim = preload("res://core/boat_rally_sim.gd")
 const BoatRallyAI = preload("res://core/boat_rally_ai.gd")
+const HauntedDreamsSim = preload("res://core/haunted_dreams_sim.gd")
+const HauntedDreamsAI = preload("res://core/haunted_dreams_ai.gd")
 const Main = preload("res://presentation/main.gd")
 
 func _init() -> void:
@@ -191,16 +193,33 @@ func _init() -> void:
 	assert(boat.get_stat_key() == "boat_rally")
 	print("  -> OK.")
 
-	print("[11/11] Main Orchestration & arcade_ui HUD (10 Minigames)...")
+	print("[11/12] HauntedDreamsSim & AI...")
+	var r8 := RandomNumberGenerator.new()
+	r8.seed = 88
+	var hd := HauntedDreamsSim.new(4, r8)
+	hd.start_round()
+	assert(hd.guardians.size() == 4)
+	assert(hd.ghosts.size() >= 3)
+	var hd_ais: Array = []
+	for i in range(1, 5):
+		hd_ais.append(HauntedDreamsAI.new(i))
+	for _s in range(120):
+		for ai in hd_ais:
+			ai.update(hd)
+		hd.update(0.05)
+	assert(hd.get_stat_key() == "haunted_dreams")
+	print("  -> OK.")
+
+	print("[12/12] Main Orchestration & arcade_ui HUD (11 Minigames)...")
 	var game := Main.new()
 	root.add_child(game)
 	game._ready()
-	assert(game.MINIGAMES.size() == 10)
+	assert(game.MINIGAMES.size() == 11)
 	game._ui_arena_picker.set_filtered_enabled(false)
 	assert(game._ui_arena_picker.get_enabled_ids().size() == 0)
 	assert(game._minigame_pool.is_empty())
 	game._ui_arena_picker.set_filtered_enabled(true)
-	assert(game._minigame_pool.size() == 10)
+	assert(game._minigame_pool.size() == 11)
 	for mg in game.MINIGAMES:
 		game._start_game(mg["mode"])
 		assert(game._current_sim != null)

@@ -43,6 +43,10 @@ const BoatRallySim = preload("res://core/boat_rally_sim.gd")
 const BoatRally3D = preload("res://presentation/boat_rally_3d.gd")
 const BoatRallyAI = preload("res://core/boat_rally_ai.gd")
 
+const HauntedDreamsSim = preload("res://core/haunted_dreams_sim.gd")
+const HauntedDreams3D = preload("res://presentation/haunted_dreams_3d.gd")
+const HauntedDreamsAI = preload("res://core/haunted_dreams_ai.gd")
+
 const ArcadeArenaPicker = preload("res://addons/arcade_ui/arcade_arena_picker.gd")
 const ArcadeNav = preload("res://addons/arcade_ui/arcade_nav.gd")
 const ArcadeMenuShell = preload("res://addons/arcade_ui/arcade_menu_shell.gd")
@@ -58,7 +62,7 @@ const ArcadeCountdownOverlay = preload("res://addons/arcade_ui/arcade_countdown_
 const ArcadeAnnouncement = preload("res://addons/arcade_ui/arcade_announcement.gd")
 const ArcadeAudio = preload("res://addons/arcade_ui/arcade_audio.gd")
 
-enum Mode { LOBBY, BUMPER_BALLS, HEXAGON_HEAT, HURDLE, KERNEL_COMPILING, ESCAPE_LAVA, BOWLING, HARVEST_FOOD, LASER_LEAP, SIGNAL_FLAG, BOAT_RALLY }
+enum Mode { LOBBY, BUMPER_BALLS, HEXAGON_HEAT, HURDLE, KERNEL_COMPILING, ESCAPE_LAVA, BOWLING, HARVEST_FOOD, LASER_LEAP, SIGNAL_FLAG, BOAT_RALLY, HAUNTED_DREAMS }
 enum CtrlMode { KB_WASD, KB_ARROWS, GP0, GP1, GP2, GP3, AI }
 
 const MINIGAMES := [
@@ -161,6 +165,16 @@ const MINIGAMES := [
 		"sim": BoatRallySim,
 		"view": BoatRally3D,
 		"ai": BoatRallyAI
+	},
+	{
+		"mode": Mode.HAUNTED_DREAMS,
+		"name": "HAUNTED DREAMS",
+		"desc": "Schütze den Traumkern in der Mitte und vertreibe die Neon-Phantome!",
+		"tags": ["Arena", "4 Spieler"],
+		"stat_key": "haunted_dreams",
+		"sim": HauntedDreamsSim,
+		"view": HauntedDreams3D,
+		"ai": HauntedDreamsAI
 	}
 ]
 
@@ -173,7 +187,7 @@ const PLAYER_COLORS: Array[Color] = [
 
 var _mode: Mode = Mode.LOBBY
 var _selected_minigame_idx: int = 0
-var _minigame_pool: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+var _minigame_pool: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 var _party_mix: bool = false
 var _mix_round: int = 0
 var _round_over_shown: bool = false
