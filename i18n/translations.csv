@@ -1,0 +1,16 @@
+keys,de,en
+MENU_PLAY_SINGLE,EINZELNES MINISPIEL,SINGLE MINIGAME
+MENU_PLAY_MIX,PARTY-MIX (ZUFALL),PARTY MIX (RANDOM)
+MG_BUMPER_DESC,"Stoße die anderen Neon-Kugeln von der schwebenden Plattform!","Knock the other neon balls off the floating platform!"
+MG_HEX_DESC,"Renne auf das angesagte Farbfeld, bevor die anderen Plattformen fallen!","Run onto the called color tile before the other platforms drop!"
+MG_HURDLE_DESC,"Weiche den Neon-Hürden aus und überquere zuerst die Ziellinie!","Dodge the neon hurdles and cross the finish line first!"
+MG_KERNEL_DESC,"Sammle mehr leuchtende Datenpakete in deinem Speicher als die Konkurrenz!","Collect more glowing data packets in your buffer than your rivals!"
+MG_LAVA_DESC,"Finde die offenen Türen auf jeder Etage und entkomme der steigenden Lava!","Find the open doors on each floor and escape the rising lava!"
+MG_BOWL_DESC,"Weiche den Energiekugeln aus oder springe drüber — jeder wirft einmal!","Dodge or jump over the energy balls — everyone bowls once!"
+MG_HARVEST_DESC,"Sammle Energiekristalle ein und bringe sie sicher in deine Ecke!","Collect energy crystals and bring them safely to your corner!"
+MG_LASER_DESC,"Springe im richtigen Moment über den rotierenden Neon-Laserstrahl!","Jump over the rotating neon laser beam at the right moment!"
+MG_SIGNAL_DESC,"Reagiere nur auf echte Kommandos — bei roten Bluffs Finger weg von den Tasten!","React only to real commands — hands off the keys on red bluffs!"
+MG_BOAT_DESC,"Tippe [Space / A] zum Paddeln (oder halte Hoch) & weiche Neon-Minen aus!","Tap [Space / A] to paddle (or hold Up) & dodge neon mines!"
+MG_HAUNTED_DESC,"Schütze den Traumkern in der Mitte und vertreibe die Neon-Phantome!","Protect the dream core in the center and banish the neon phantoms!"
+MG_BOMBS_DESC,"Balanciere auf der schwankenden Insel und weiche den Kanonenkugeln aus!","Balance on the tilting island and dodge incoming cannonballs!"
+MG_CUTTER_DESC,"Fahre die Neon-Kontur so schnell und genau wie möglich ab!","Trace the neon contour as fast and accurately as possible!"

@@ -19,6 +19,12 @@ window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[locale]
+
+translations=PackedStringArray("res://i18n/translations.de.translation", "res://i18n/translations.en.translation")
+locale/test="de"
+locale/fallback="en"
+
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/gdUnit4/plugin.cfg")
