@@ -69,6 +69,7 @@ const ArcadeHudBar = preload("res://addons/arcade_ui/arcade_hud_bar.gd")
 const ArcadeCountdownOverlay = preload("res://addons/arcade_ui/arcade_countdown_overlay.gd")
 const ArcadeAnnouncement = preload("res://addons/arcade_ui/arcade_announcement.gd")
 const ArcadeAudio = preload("res://addons/arcade_ui/arcade_audio.gd")
+const PartySoundManager = preload("res://presentation/sound_manager.gd")
 
 enum Mode { LOBBY, BUMPER_BALLS, HEXAGON_HEAT, HURDLE, KERNEL_COMPILING, ESCAPE_LAVA, BOWLING, HARVEST_FOOD, LASER_LEAP, SIGNAL_FLAG, BOAT_RALLY, HAUNTED_DREAMS, BOMBS_AWAY, CRAZY_CUTTER }
 enum CtrlMode { KB_WASD, KB_ARROWS, GP0, GP1, GP2, GP3, AI }
@@ -238,6 +239,7 @@ var _hud_bar: ArcadeHudBar
 var _countdown: ArcadeCountdownOverlay
 var _announcement: ArcadeAnnouncement
 var _audio: ArcadeAudio
+var _sound_manager: PartySoundManager
 
 var _ui_shell: ArcadeMenuShell
 var _ui_cards: Array[ArcadePlayerCard] = []
@@ -276,6 +278,9 @@ func _setup_ui() -> void:
 	_couch_lb = ArcadeRankings.new("party_games")
 	_audio = ArcadeAudio.new()
 	add_child(_audio)
+	_sound_manager = PartySoundManager.new()
+	_sound_manager.name = "SoundManager"
+	add_child(_sound_manager)
 
 	_hud_bar = ArcadeHudBar.new()
 	_hud_bar.set_arcade_accent(Color(1.0, 0.78, 0.2))
@@ -299,6 +304,7 @@ func _setup_ui() -> void:
 	_ui_shell.apply_theme_preset(ArcadeTheme.Preset.RETRO_GOLD)
 	_canvas.add_child(_ui_shell)
 	_ui_shell.start_requested.connect(_start_selected_series)
+	_ui_shell.music_volume_changed.connect(func(v: float): if _sound_manager: _sound_manager.set_music_volume(v))
 
 	# PLAYERS
 	var p_row := HBoxContainer.new()
@@ -416,6 +422,8 @@ func _build_arena_items() -> Array[Dictionary]:
 		get_tree().paused = false
 		_show_lobby()
 	)
+	_ui_pause.music_volume_changed.connect(func(v: float): if _sound_manager: _sound_manager.set_music_volume(v))
+	_ui_pause.music_toggled.connect(func(m: bool): if _sound_manager: _sound_manager.set_music_muted(m))
 
 	_ui_match_over = ArcadeMatchOverOverlay.new()
 	_canvas.add_child(_ui_match_over)
@@ -514,6 +522,8 @@ func _show_lobby() -> void:
 	if _ui_shell:
 		_ui_shell.visible = true
 		_ui_shell.show_page(ArcadeMenuShell.Page.MAIN)
+	if _sound_manager:
+		_sound_manager.play_music("lobby")
 
 func _start_selected_series() -> void:
 	_mix_round = 0
@@ -552,6 +562,9 @@ func _start_game(mode: Mode) -> void:
 
 	var sim: MinigameBase = cfg["sim"].new(4)
 	_current_sim = sim
+	if _sound_manager:
+		_sound_manager.bind_sim(sim)
+		_sound_manager.play_music("minigame")
 	for i in range(4):
 		if _slot_ctrls[i] == CtrlMode.AI:
 			_current_ais.append(cfg["ai"].new(i + 1))
@@ -638,6 +651,8 @@ func _handle_round_over(winners: Array[int]) -> void:
 		_ui_touch.set_gameplay_active(false)
 	if _audio:
 		_audio.play_sfx("confirm")
+	if _sound_manager:
+		_sound_manager.play_music("victory")
 	var w_names: Array[String] = []
 	for w_id in winners:
 		if w_id >= 1 and w_id <= 4:
