@@ -14,10 +14,10 @@ const TILE_COLORS: Array[Color] = [
 const COLOR_NAMES: Array[String] = ["ROT", "BLAU", "GELB", "GRÜN", "LILA"]
 
 const PLAYER_COLORS: Array[Color] = [
-	Color("29b6f6"), # P1 Cyan
-	Color("ef5350"), # P2 Rot
-	Color("ffd54f"), # P3 Gold
-	Color("66bb6a")  # P4 Grün
+	Color(0.92, 0.25, 0.25), # P1 Rot
+	Color(0.22, 0.55, 0.95), # P2 Blau
+	Color(0.95, 0.78, 0.20), # P3 Gelb
+	Color(0.25, 0.85, 0.40)  # P4 Grün
 ]
 
 var _sim: HexagonHeatSim
