@@ -159,7 +159,7 @@ const MINIGAMES := [
 	{
 		"mode": Mode.BOAT_RALLY,
 		"name": "BOAT RALLY",
-		"desc": "Paddle schnell ins Ziel und weiche den treibenden Neon-Minen aus!",
+		"desc": "Tippe [Space / A] zum Paddeln (oder halte Hoch) & weiche Neon-Minen aus!",
 		"tags": ["Rennen", "4 Spieler"],
 		"stat_key": "boat_rally",
 		"sim": BoatRallySim,

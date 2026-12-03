@@ -102,8 +102,8 @@ func get_stat_key() -> String:
 	return "boat_rally"
 
 func get_announcement_text() -> String:
-	if time_elapsed_s < 1.2:
-		return "PADDELN & MINEN AUSWEICHEN!"
+	if time_elapsed_s < 2.2:
+		return "SPACE / A TIPPEN ZUM PADDELN!"
 	return ""
 
 func update(dt: float) -> void:
@@ -127,7 +127,7 @@ func update(dt: float) -> void:
 				b.speed = minf(MAX_SPEED, b.speed + PADDLE_IMPULSE)
 				boat_paddled.emit(id)
 			b.paddle_queued = false
-			var target_cruise := CRUISE_SPEED + b.throttle_input * 2.4
+			var target_cruise := CRUISE_SPEED + b.throttle_input * 5.0
 			b.speed = move_toward(b.speed, target_cruise, WATER_DRAG * dt)
 			b.x = clampf(b.x + b.steer_input * STEER_SPEED * dt, -RIVER_HALF_W + 0.65, RIVER_HALF_W - 0.65)
 

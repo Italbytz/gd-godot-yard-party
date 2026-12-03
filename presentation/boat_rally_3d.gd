@@ -15,6 +15,7 @@ const PLAYER_COLORS: Array[Color] = [
 
 var _sim: BoatRallySim
 var _boat_nodes: Dictionary = {}
+var _boat_boost: Dictionary = {}
 var _mine_nodes: Dictionary = {}
 var _camera: Camera3D
 var _time_s: float = 0.0
@@ -54,6 +55,7 @@ func _ready() -> void:
 
 func bind(sim: MinigameBase) -> void:
 	_sim = sim as BoatRallySim
+	_sim.boat_paddled.connect(_on_boat_paddled)
 	_sim.boat_hit.connect(_on_boat_hit)
 
 	for id in _sim.boats:
@@ -109,6 +111,9 @@ func bind(sim: MinigameBase) -> void:
 		add_child(mn)
 		_mine_nodes[m.id] = mn
 
+func _on_boat_paddled(boat_id: int) -> void:
+	_boat_boost[boat_id] = 0.22
+
 func _on_boat_hit(_boat_id: int, mine_id: int) -> void:
 	var mn: Node3D = _mine_nodes.get(mine_id)
 	if mn:
@@ -136,6 +141,14 @@ func _process(delta: float) -> void:
 			else:
 				node.rotation.y = lerpf(node.rotation.y, 0.0, clampf(8.0 * delta, 0.0, 1.0))
 				node.rotation.z = lerpf(node.rotation.z, -b.steer_input * 0.18, clampf(8.0 * delta, 0.0, 1.0))
+			var boost_t: float = float(_boat_boost.get(id, 0.0))
+			if boost_t > 0.0:
+				boost_t = maxf(0.0, boost_t - delta)
+				_boat_boost[id] = boost_t
+				var s := 1.0 + boost_t * 0.65
+				node.scale = Vector3(1.0, 1.0, s)
+			else:
+				node.scale = Vector3.ONE
 
 	for mid in _mine_nodes:
 		var mn: Node3D = _mine_nodes[mid]
