@@ -413,10 +413,14 @@ func _build_arena_items() -> Array[Dictionary]:
 	# OVERLAYS
 	_ui_pause = ArcadePauseOverlay.new()
 	_canvas.add_child(_ui_pause)
-	_ui_pause.resumed.connect(func(): get_tree().paused = false)
+	_ui_pause.resumed.connect(func():
+		get_tree().paused = false
+		for i in range(4):
+			_prev_action_a[i] = _read_slot_action_a(i)
+	)
 	_ui_pause.restarted.connect(func():
 		get_tree().paused = false
-		_start_selected_series()
+		_start_game(_mode)
 	)
 	_ui_pause.returned_to_lobby.connect(func():
 		get_tree().paused = false
@@ -442,6 +446,10 @@ func _build_arena_items() -> Array[Dictionary]:
 	_ui_touch = ArcadeTouchOverlay.new()
 	_canvas.add_child(_ui_touch)
 	_ui_touch.set_gameplay_active(false)
+	_ui_touch.pause_pressed.connect(func():
+		if _mode != Mode.LOBBY and _ui_pause and not _ui_pause.visible and not (_ui_match_over and _ui_match_over.visible):
+			_ui_pause.open()
+	)
 
 	_update_arena_ui()
 	_update_match_ui()
@@ -678,7 +686,13 @@ func _handle_round_over(winners: Array[int]) -> void:
 		], next_btn)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _mode != Mode.LOBBY and event.is_action_pressed("ui_cancel"):
-		get_tree().paused = true
+	if _mode == Mode.LOBBY:
+		return
+	if _ui_pause and _ui_pause.visible:
+		return
+	if _ui_match_over and _ui_match_over.visible:
+		return
+	if ArcadeNav.is_start(event) or event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
 		if _ui_pause:
 			_ui_pause.open()
