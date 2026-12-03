@@ -319,17 +319,14 @@ func _setup_ui() -> void:
 	# ARENA (= Minispiel-Auswahl aus Registry)
 	_ui_arena_picker = ArcadeArenaPicker.new()
 	_ui_arena_picker.min_enabled = 0
-	var pg_items: Array[Dictionary] = []
-	for i in range(MINIGAMES.size()):
-		var mg: Dictionary = MINIGAMES[i]
-		pg_items.append({
-			"id": str(i),
-			"title": mg["name"],
-			"subtitle": mg["desc"],
-			"tags": mg["tags"],
-			"enabled": _minigame_pool.has(i)
-		})
+	var pg_items: Array[Dictionary] = _build_arena_items()
 	_ui_arena_picker.set_arenas(pg_items)
+	_ui_shell.locale_changed.connect(func(_loc: String) -> void:
+		_ui_arena_picker.set_arenas(_build_arena_items())
+		_update_arena_ui()
+		_update_match_ui()
+		_update_summary()
+	)
 	_ui_arena_picker.arena_focused.connect(func(aid: String) -> void:
 		_selected_minigame_idx = int(aid)
 		_update_arena_ui()
@@ -347,6 +344,26 @@ func _setup_ui() -> void:
 	)
 	_ui_shell.arena_box.add_child(_ui_arena_picker)
 	_ui_shell.wire_arena_picker(_ui_arena_picker, ArcadeMenuShell.Page.ARENA)
+
+func _build_arena_items() -> Array[Dictionary]:
+	const DESC_KEYS := [
+		"MG_BUMPER_DESC", "MG_HEX_DESC", "MG_HURDLE_DESC", "MG_KERNEL_DESC",
+		"MG_LAVA_DESC", "MG_BOWL_DESC", "MG_HARVEST_DESC", "MG_LASER_DESC",
+		"MG_SIGNAL_DESC", "MG_BOAT_DESC", "MG_HAUNTED_DESC", "MG_BOMBS_DESC", "MG_CUTTER_DESC"
+	]
+	var items: Array[Dictionary] = []
+	for i in range(MINIGAMES.size()):
+		var mg: Dictionary = MINIGAMES[i]
+		var dkey: String = DESC_KEYS[i] if i < DESC_KEYS.size() else ""
+		var sub: String = tr(dkey) if (dkey != "" and tr(dkey) != dkey) else str(mg["desc"])
+		items.append({
+			"id": str(i),
+			"title": mg["name"],
+			"subtitle": sub,
+			"tags": mg["tags"],
+			"enabled": _minigame_pool.has(i)
+		})
+	return items
 
 	# MATCH
 	_ui_mix_btn = Button.new()
@@ -453,7 +470,8 @@ func _update_summary() -> void:
 
 func _refresh_lb() -> void:
 	if _ui_shell and _couch_lb:
-		_ui_lb_btn.text = "ANSICHT: EWIG" if _rankings_eternal else "ANSICHT: HIGHSCORES"
+		if _ui_lb_btn:
+			_ui_lb_btn.text = "ANSICHT: EWIG" if _rankings_eternal else "ANSICHT: HIGHSCORES"
 		var lb_box := _ui_shell.extra_box.find_child("LbBox", true, false) as VBoxContainer
 		if lb_box == null:
 			var lb_scroll := ScrollContainer.new()
