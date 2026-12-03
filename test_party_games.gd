@@ -20,6 +20,10 @@ const BoatRallySim = preload("res://core/boat_rally_sim.gd")
 const BoatRallyAI = preload("res://core/boat_rally_ai.gd")
 const HauntedDreamsSim = preload("res://core/haunted_dreams_sim.gd")
 const HauntedDreamsAI = preload("res://core/haunted_dreams_ai.gd")
+const BombsAwaySim = preload("res://core/bombs_away_sim.gd")
+const BombsAwayAI = preload("res://core/bombs_away_ai.gd")
+const CrazyCutterSim = preload("res://core/crazy_cutter_sim.gd")
+const CrazyCutterAI = preload("res://core/crazy_cutter_ai.gd")
 const Main = preload("res://presentation/main.gd")
 
 func _init() -> void:
@@ -210,16 +214,50 @@ func _init() -> void:
 	assert(hd.get_stat_key() == "haunted_dreams")
 	print("  -> OK.")
 
-	print("[12/12] Main Orchestration & arcade_ui HUD (11 Minigames)...")
+	print("[12/14] BombsAwaySim & AI...")
+	var r9 := RandomNumberGenerator.new()
+	r9.seed = 99
+	var ba := BombsAwaySim.new(4, r9)
+	ba.start_round()
+	assert(ba.islanders.size() == 4)
+	var ba_ais: Array = []
+	for i in range(1, 5):
+		ba_ais.append(BombsAwayAI.new(i))
+	for _s in range(120):
+		for ai in ba_ais:
+			ai.update(ba)
+		ba.update(0.05)
+	assert(ba.get_stat_key() == "bombs_away")
+	print("  -> OK.")
+
+	print("[13/14] CrazyCutterSim & AI...")
+	var r10 := RandomNumberGenerator.new()
+	r10.seed = 101
+	var cc := CrazyCutterSim.new(4, r10)
+	cc.start_round()
+	assert(cc.cutters.size() == 4)
+	assert(cc.contour.size() == CrazyCutterSim.CONTOUR_POINTS)
+	var cc_ais: Array = []
+	for i in range(1, 5):
+		cc_ais.append(CrazyCutterAI.new(i))
+	for _s in range(180):
+		for ai in cc_ais:
+			ai.update(cc)
+		cc.update(0.05)
+	assert(cc.cutters[1].score > 20)
+	assert(cc.get_stat_key() == "crazy_cutter")
+	print("  -> OK.")
+
+	print("[14/14] Main Orchestration & arcade_ui HUD (13 Minigames)...")
 	var game := Main.new()
 	root.add_child(game)
 	game._ready()
-	assert(game.MINIGAMES.size() == 11)
+	assert(game.MINIGAMES.size() == 13)
 	game._ui_arena_picker.set_filtered_enabled(false)
 	assert(game._ui_arena_picker.get_enabled_ids().size() == 0)
 	assert(game._minigame_pool.is_empty())
 	game._ui_arena_picker.set_filtered_enabled(true)
-	assert(game._minigame_pool.size() == 11)
+	assert(game._minigame_pool.size() == 13)
 	for mg in game.MINIGAMES:
 		game._start_game(mg["mode"])
 		assert(game._current_sim != null)

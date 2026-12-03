@@ -47,6 +47,14 @@ const HauntedDreamsSim = preload("res://core/haunted_dreams_sim.gd")
 const HauntedDreams3D = preload("res://presentation/haunted_dreams_3d.gd")
 const HauntedDreamsAI = preload("res://core/haunted_dreams_ai.gd")
 
+const BombsAwaySim = preload("res://core/bombs_away_sim.gd")
+const BombsAway3D = preload("res://presentation/bombs_away_3d.gd")
+const BombsAwayAI = preload("res://core/bombs_away_ai.gd")
+
+const CrazyCutterSim = preload("res://core/crazy_cutter_sim.gd")
+const CrazyCutter3D = preload("res://presentation/crazy_cutter_3d.gd")
+const CrazyCutterAI = preload("res://core/crazy_cutter_ai.gd")
+
 const ArcadeArenaPicker = preload("res://addons/arcade_ui/arcade_arena_picker.gd")
 const ArcadeNav = preload("res://addons/arcade_ui/arcade_nav.gd")
 const ArcadeMenuShell = preload("res://addons/arcade_ui/arcade_menu_shell.gd")
@@ -62,7 +70,7 @@ const ArcadeCountdownOverlay = preload("res://addons/arcade_ui/arcade_countdown_
 const ArcadeAnnouncement = preload("res://addons/arcade_ui/arcade_announcement.gd")
 const ArcadeAudio = preload("res://addons/arcade_ui/arcade_audio.gd")
 
-enum Mode { LOBBY, BUMPER_BALLS, HEXAGON_HEAT, HURDLE, KERNEL_COMPILING, ESCAPE_LAVA, BOWLING, HARVEST_FOOD, LASER_LEAP, SIGNAL_FLAG, BOAT_RALLY, HAUNTED_DREAMS }
+enum Mode { LOBBY, BUMPER_BALLS, HEXAGON_HEAT, HURDLE, KERNEL_COMPILING, ESCAPE_LAVA, BOWLING, HARVEST_FOOD, LASER_LEAP, SIGNAL_FLAG, BOAT_RALLY, HAUNTED_DREAMS, BOMBS_AWAY, CRAZY_CUTTER }
 enum CtrlMode { KB_WASD, KB_ARROWS, GP0, GP1, GP2, GP3, AI }
 
 const MINIGAMES := [
@@ -175,6 +183,26 @@ const MINIGAMES := [
 		"sim": HauntedDreamsSim,
 		"view": HauntedDreams3D,
 		"ai": HauntedDreamsAI
+	},
+	{
+		"mode": Mode.BOMBS_AWAY,
+		"name": "BOMBS AWAY",
+		"desc": "Balanciere auf der schwankenden Insel und weiche den Kanonenkugeln aus!",
+		"tags": ["Ausweichen", "4 Spieler"],
+		"stat_key": "bombs_away",
+		"sim": BombsAwaySim,
+		"view": BombsAway3D,
+		"ai": BombsAwayAI
+	},
+	{
+		"mode": Mode.CRAZY_CUTTER,
+		"name": "CRAZY CUTTER",
+		"desc": "Fahre die Neon-Kontur so schnell und genau wie möglich ab!",
+		"tags": ["Präzision", "4 Spieler"],
+		"stat_key": "crazy_cutter",
+		"sim": CrazyCutterSim,
+		"view": CrazyCutter3D,
+		"ai": CrazyCutterAI
 	}
 ]
 
@@ -187,7 +215,7 @@ const PLAYER_COLORS: Array[Color] = [
 
 var _mode: Mode = Mode.LOBBY
 var _selected_minigame_idx: int = 0
-var _minigame_pool: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+var _minigame_pool: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 var _party_mix: bool = false
 var _mix_round: int = 0
 var _round_over_shown: bool = false
