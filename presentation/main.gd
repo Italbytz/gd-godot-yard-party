@@ -461,7 +461,7 @@ func _build_arena_items() -> Array[Dictionary]:
 func _sync_card(card: ArcadePlayerCard, i: int) -> void:
 	match _slot_ctrls[i]:
 		CtrlMode.KB_WASD: card.ctrl_btn.text = "HUMAN (WASD)"
-		CtrlMode.KB_ARROWS: card.ctrl_btn.text = "HUMAN (Pfeile)"
+		CtrlMode.KB_ARROWS: card.ctrl_btn.text = "HUMAN (PFEILE)"
 		CtrlMode.GP0, CtrlMode.GP1, CtrlMode.GP2, CtrlMode.GP3:
 			card.ctrl_btn.text = "GAMEPAD %d" % (int(_slot_ctrls[i]) - int(CtrlMode.GP0) + 1)
 		CtrlMode.AI: card.ctrl_btn.text = "AI BOT"
@@ -478,7 +478,7 @@ func _update_arena_ui() -> void:
 
 func _update_match_ui() -> void:
 	if _ui_mix_btn:
-		_ui_mix_btn.text = "MODUS: %s" % ("PARTY MIX (%d Spiele)" % _minigame_pool.size() if _party_mix else "EINZEL-MINISPIEL")
+		_ui_mix_btn.text = "MODUS: %s" % ("PARTY MIX (%d SPIELE)" % _minigame_pool.size() if _party_mix else "EINZEL-MINISPIEL")
 
 func _update_summary() -> void:
 	if _ui_shell:
