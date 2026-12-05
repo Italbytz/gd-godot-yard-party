@@ -63,6 +63,8 @@ const ArcadePlayerCard = preload("res://addons/arcade_ui/arcade_player_card.gd")
 const ArcadeNameModal = preload("res://addons/arcade_ui/arcade_name_modal.gd")
 const ArcadePauseOverlay = preload("res://addons/arcade_ui/arcade_pause_overlay.gd")
 const ArcadeMatchOverOverlay = preload("res://addons/arcade_ui/arcade_match_over_overlay.gd")
+const ArcadeTournament = preload("res://addons/arcade_ui/arcade_tournament.gd")
+const ArcadeSeriesOverlay = preload("res://addons/arcade_ui/arcade_series_overlay.gd")
 const ArcadeRankings = preload("res://addons/arcade_ui/arcade_rankings.gd")
 const ArcadeDefaults = preload("res://addons/arcade_ui/arcade_defaults.gd")
 const ArcadeTouchOverlay = preload("res://addons/arcade_ui/arcade_touch_overlay.gd")
@@ -250,6 +252,9 @@ var _ui_lb_btn: Button
 var _ui_lb_label: Label
 var _ui_pause: ArcadePauseOverlay
 var _ui_match_over: ArcadeMatchOverOverlay
+var _series_controls: Dictionary = {}
+var _tournament: ArcadeTournament
+var _ui_series_overlay: ArcadeSeriesOverlay
 var _ui_name_modal: ArcadeNameModal
 var _ui_touch: ArcadeTouchOverlay
 var _couch_lb: ArcadeRankings
@@ -382,7 +387,8 @@ func _build_arena_items() -> Array[Dictionary]:
 		_update_summary()
 	)
 	_ui_shell.match_box.add_child(_ui_mix_btn)
-	_ui_shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [_ui_mix_btn])
+	_series_controls = ArcadeTournament.build_match_controls(_ui_shell.match_box, ArcadeTournament.Mode.FIXED_ROUNDS, 3, 2, 10, func(_m: int, _t: int): _update_summary())
+	_ui_shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [_ui_mix_btn, _series_controls["mode_btn"], _series_controls["target_btn"]])
 
 	# EXTRA (Leaderboard)
 	var lb_row := HBoxContainer.new()
@@ -433,8 +439,14 @@ func _build_arena_items() -> Array[Dictionary]:
 
 	_ui_match_over = ArcadeMatchOverOverlay.new()
 	_canvas.add_child(_ui_match_over)
-	_ui_match_over.rematch_pressed.connect(_on_rematch_or_next)
+	_ui_match_over.rematch_pressed.connect(_start_selected_series)
 	_ui_match_over.lobby_pressed.connect(_show_lobby)
+
+	_tournament = ArcadeTournament.new()
+	_ui_series_overlay = ArcadeSeriesOverlay.new()
+	_canvas.add_child(_ui_series_overlay)
+	_ui_series_overlay.next_round_pressed.connect(_on_rematch_or_next)
+	_ui_series_overlay.lobby_pressed.connect(_show_lobby)
 
 	_ui_name_modal = ArcadeNameModal.new()
 	_canvas.add_child(_ui_name_modal)
@@ -527,6 +539,8 @@ func _show_lobby() -> void:
 		_announcement.visible = false
 	if _ui_match_over:
 		_ui_match_over.visible = false
+	if _ui_series_overlay:
+		_ui_series_overlay.visible = false
 	if _ui_touch:
 		_ui_touch.set_gameplay_active(false)
 	if _ui_shell:
@@ -538,17 +552,23 @@ func _show_lobby() -> void:
 func _start_selected_series() -> void:
 	_mix_round = 0
 	_cup_scores = [0, 0, 0, 0]
+	var t_mode: int = (_series_controls["get_mode"] as Callable).call() if _series_controls.has("get_mode") else ArcadeTournament.Mode.SINGLE
+	var t_target: int = (_series_controls["get_target"] as Callable).call() if _series_controls.has("get_target") else 1
+	if _tournament:
+		_tournament.start(_slot_names, [], t_mode, t_target, true)
 	var start_mode: Mode = MINIGAMES[_selected_minigame_idx]["mode"]
 	if _party_mix and not _minigame_pool.is_empty():
 		start_mode = MINIGAMES[_minigame_pool[0]]["mode"]
 	_start_game(start_mode)
 
 func _on_rematch_or_next() -> void:
-	if _party_mix and _mix_round + 1 < _minigame_pool.size():
-		_mix_round += 1
+	if _tournament:
+		_tournament.advance_round()
+	if _party_mix and not _minigame_pool.is_empty():
+		_mix_round = (_mix_round + 1) % _minigame_pool.size()
 		_start_game(MINIGAMES[_minigame_pool[_mix_round]]["mode"])
 	else:
-		_start_selected_series()
+		_start_game(MINIGAMES[_selected_minigame_idx]["mode"])
 
 func _start_game(mode: Mode) -> void:
 	var cfg := _find_registry_entry(mode)
@@ -564,6 +584,8 @@ func _start_game(mode: Mode) -> void:
 		_ui_shell.visible = false
 	if _ui_match_over:
 		_ui_match_over.visible = false
+	if _ui_series_overlay:
+		_ui_series_overlay.visible = false
 	if _ui_touch:
 		_ui_touch.set_gameplay_active(true)
 	if _hud_bar:
@@ -680,12 +702,20 @@ func _handle_round_over(winners: Array[int]) -> void:
 		_refresh_lb()
 
 	var title := "UNENTSCHIEDEN!" if w_names.is_empty() else "🏆 SIEGER: %s 🏆" % ", ".join(w_names)
-	var next_btn := "▶ NÄCHSTES MINISPIEL" if (_party_mix and _mix_round + 1 < _minigame_pool.size()) else "▶ REMATCH"
+	var winner_first := w_names[0] if not w_names.is_empty() else ""
+	if _tournament:
+		var res := _tournament.record_round_winner(winner_first, 1)
+		if not bool(res["is_series_over"]) and _ui_series_overlay:
+			_ui_series_overlay.open(int(res["round"]), res["standings"], _tournament.progress_label())
+			return
+		var final_standings: Array[Dictionary] = res["standings"] if _tournament.mode != ArcadeTournament.Mode.SINGLE else ([] as Array[Dictionary])
+		var champ := _tournament.champion() if (_tournament.mode != ArcadeTournament.Mode.SINGLE and _tournament.champion() != "") else ""
+		var final_title := "🏆 CHAMPION: %s 🏆" % champ if champ != "" else title
+		if _ui_match_over:
+			_ui_match_over.open(final_title, _tournament.progress_label(), "▶ REMATCH", final_standings)
+		return
 	if _ui_match_over:
-		_ui_match_over.open(title, "Stand: %s:%d | %s:%d | %s:%d | %s:%d" % [
-			_slot_names[0], _cup_scores[0], _slot_names[1], _cup_scores[1],
-			_slot_names[2], _cup_scores[2], _slot_names[3], _cup_scores[3]
-		], next_btn)
+		_ui_match_over.open(title, "", "▶ REMATCH")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _mode == Mode.LOBBY:
