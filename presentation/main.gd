@@ -259,6 +259,8 @@ var _ui_name_modal: ArcadeNameModal
 var _ui_touch: ArcadeTouchOverlay
 var _couch_lb: ArcadeRankings
 var _rankings_eternal := false
+var _fast_forward := false
+var _ff_btn: Button
 
 func _ready() -> void:
 	add_child(ArcadeSplashOverlay.new())
@@ -293,6 +295,7 @@ func _setup_ui() -> void:
 	_hud_bar.set_arcade_accent(Color(1.0, 0.78, 0.2))
 	_hud_bar.visible = false
 	_canvas.add_child(_hud_bar)
+	_build_fast_forward_ui()
 
 	_announcement = ArcadeAnnouncement.new()
 	_canvas.add_child(_announcement)
@@ -534,6 +537,7 @@ func _find_registry_entry(mode: Mode) -> Dictionary:
 
 func _show_lobby() -> void:
 	_mode = Mode.LOBBY
+	_set_fast_forward(false)
 	_clear_current_game()
 	if _hud_bar:
 		_hud_bar.visible = false
@@ -654,11 +658,16 @@ func _physics_process(delta: float) -> void:
 			var act_just := act and not _prev_action_a[i]
 			_prev_action_a[i] = act
 			_current_sim.set_player_input(i + 1, _read_slot_move(i), act, act_just, false)
-	for ai in _current_ais:
-		ai.update(_current_sim)
-	_current_sim.update(delta)
+	var rem := delta
+	while rem > 0.0:
+		var step := minf(rem, 0.02)
+		rem -= step
+		for ai in _current_ais:
+			ai.update(_current_sim)
+		_current_sim.update(step)
 
 	_update_hud()
+	_update_fast_forward_state()
 
 func _update_hud() -> void:
 	if _current_sim == null:
@@ -681,6 +690,9 @@ func _update_hud() -> void:
 		_handle_round_over(_current_sim.winners())
 
 func _handle_round_over(winners: Array[int]) -> void:
+	_set_fast_forward(false)
+	if _ff_btn:
+		_ff_btn.visible = false
 	if _ui_touch:
 		_ui_touch.set_gameplay_active(false)
 	if _audio:
@@ -728,5 +740,88 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if ArcadeNav.is_start(event) or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
+		_set_fast_forward(false)
 		if _ui_pause:
 			_ui_pause.open()
+		return
+	if event.is_pressed() and not event.is_echo() and _can_fast_forward():
+		var toggle_ff := false
+		if event is InputEventKey:
+			var k := event as InputEventKey
+			var code := k.physical_keycode if k.keycode == 0 else k.keycode
+			if code in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
+				toggle_ff = true
+		elif event is InputEventJoypadButton:
+			if (event as InputEventJoypadButton).button_index == JOY_BUTTON_A:
+				toggle_ff = true
+		if toggle_ff:
+			_toggle_fast_forward()
+			get_viewport().set_input_as_handled()
+
+
+func _build_fast_forward_ui() -> void:
+	_ff_btn = Button.new()
+	_ff_btn.name = "FastForwardButton"
+	_ff_btn.focus_mode = Control.FOCUS_NONE
+	_ff_btn.visible = false
+	_ff_btn.anchor_left = 0.5
+	_ff_btn.anchor_right = 0.5
+	_ff_btn.anchor_top = 1.0
+	_ff_btn.anchor_bottom = 1.0
+	_ff_btn.offset_left = -210.0
+	_ff_btn.offset_right = 210.0
+	_ff_btn.offset_top = -62.0
+	_ff_btn.offset_bottom = -16.0
+	_ff_btn.add_theme_font_size_override("font_size", 18)
+	_ff_btn.add_theme_color_override("font_color", Color(1.0, 0.96, 0.78))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.08, 0.11, 0.17, 0.88)
+	sb.border_color = Color(1.0, 0.78, 0.20, 0.95)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(10)
+	_ff_btn.add_theme_stylebox_override("normal", sb)
+	_ff_btn.add_theme_stylebox_override("hover", sb)
+	_ff_btn.add_theme_stylebox_override("pressed", sb)
+	_ff_btn.pressed.connect(_toggle_fast_forward)
+	_canvas.add_child(_ff_btn)
+	_set_fast_forward(false)
+
+
+func _can_fast_forward() -> bool:
+	if _mode == Mode.LOBBY or _current_sim == null or _waiting_countdown or _round_over_shown:
+		return false
+	if (_ui_pause and _ui_pause.visible) or (_ui_match_over and _ui_match_over.visible) or (_ui_series_overlay and _ui_series_overlay.visible):
+		return false
+	if _current_sim.state == MinigameBase.State.FINISHED:
+		return false
+	var alive_humans := 0
+	var total_alive := 0
+	for i in range(4):
+		var id := i + 1
+		if _current_sim.get_player_alive(id):
+			total_alive += 1
+			if _slot_ctrls[i] != CtrlMode.AI:
+				alive_humans += 1
+	return alive_humans == 0 and total_alive >= 2
+
+
+func _set_fast_forward(enabled: bool) -> void:
+	_fast_forward = enabled
+	Engine.time_scale = 6.0 if _fast_forward else 1.0
+	if _ff_btn:
+		_ff_btn.text = "⏩ ZEITRAFFER 6× AKTIV  [SPACE / A]" if _fast_forward else "⏩ VORSPULEN (6×)  [SPACE / A]"
+
+
+func _toggle_fast_forward() -> void:
+	if not _can_fast_forward():
+		_set_fast_forward(false)
+		return
+	_set_fast_forward(not _fast_forward)
+
+
+func _update_fast_forward_state() -> void:
+	var can_ff := _can_fast_forward()
+	if not can_ff and _fast_forward:
+		_set_fast_forward(false)
+	if _ff_btn:
+		_ff_btn.visible = can_ff
