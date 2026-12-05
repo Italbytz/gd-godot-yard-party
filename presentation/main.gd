@@ -472,11 +472,13 @@ func _build_arena_items() -> Array[Dictionary]:
 
 func _sync_card(card: ArcadePlayerCard, i: int) -> void:
 	match _slot_ctrls[i]:
-		CtrlMode.KB_WASD: card.ctrl_btn.text = "HUMAN (WASD)"
-		CtrlMode.KB_ARROWS: card.ctrl_btn.text = "HUMAN (PFEILE)"
-		CtrlMode.GP0, CtrlMode.GP1, CtrlMode.GP2, CtrlMode.GP3:
-			card.ctrl_btn.text = "GAMEPAD %d" % (int(_slot_ctrls[i]) - int(CtrlMode.GP0) + 1)
-		CtrlMode.AI: card.ctrl_btn.text = "AI BOT"
+		CtrlMode.KB_WASD: card.set_ctrl_mode(ArcadePlayerCard.CtrlMode.KB_WASD)
+		CtrlMode.KB_ARROWS: card.set_ctrl_mode(ArcadePlayerCard.CtrlMode.KB_ARROWS)
+		CtrlMode.GP0: card.set_ctrl_mode(ArcadePlayerCard.CtrlMode.GAMEPAD_1)
+		CtrlMode.GP1: card.set_ctrl_mode(ArcadePlayerCard.CtrlMode.GAMEPAD_2)
+		CtrlMode.GP2: card.set_ctrl_mode(ArcadePlayerCard.CtrlMode.GAMEPAD_3)
+		CtrlMode.GP3: card.set_ctrl_mode(ArcadePlayerCard.CtrlMode.GAMEPAD_4)
+		CtrlMode.AI: card.set_ctrl_mode(ArcadePlayerCard.CtrlMode.AI_BOT)
 
 func _cycle_ctrl(i: int) -> void:
 	var order := [CtrlMode.KB_WASD, CtrlMode.KB_ARROWS, CtrlMode.GP0, CtrlMode.GP1, CtrlMode.AI]
