@@ -421,6 +421,26 @@ func _build_arena_items() -> Array[Dictionary]:
 	ArcadeNav.wire_row_focus([_ui_lb_btn, lb_reset], true)
 	_ui_shell.wire_subpage_focus(ArcadeMenuShell.Page.EXTRA, [_ui_lb_btn])
 
+	_ui_shell.enable_help_page("HILFE")
+	var help_lbl := RichTextLabel.new()
+	help_lbl.bbcode_enabled = true
+	help_lbl.scroll_active = true
+	help_lbl.custom_minimum_size = Vector2(740, 320)
+	help_lbl.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	help_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	help_lbl.text = "\n".join([
+		"[color=#66aaff][b]STEUERUNG:[/b][/color]",
+		"  • [b]Spieler 1:[/b] WASD + Leertaste (Aktion / Sprung)",
+		"  • [b]Spieler 2:[/b] Pfeiltasten + Enter (Aktion / Sprung)",
+		"  • [b]Gamepad:[/b] Linker Stick / D-Pad + A (Aktion / Sprung)",
+		"",
+		"[color=#ffaa44][b]SPIELABLAUF:[/b][/color]",
+		"  • Wähle unter [b]ARENA / MINISPIEL[/b] ein einzelnes Spiel oder starte ein [b]Best-of-Turnier[/b] unter [b]MATCH[/b].",
+		"  • Alle 13 Minispiele (darunter 1v3- und Free-for-All-Disziplinen) zeigen ihre jeweilige Regel kurz beim Rundenstart an.",
+		"  • Sind nur noch KI-Bots übrig, kannst du mit [b]Leertaste / A[/b] den 6×-Zeitraffer aktivieren.",
+	])
+	_ui_shell.help_box.add_child(help_lbl)
+
 	# OVERLAYS
 	_ui_pause = ArcadePauseOverlay.new()
 	_canvas.add_child(_ui_pause)
