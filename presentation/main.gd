@@ -521,13 +521,18 @@ func _refresh_lb() -> void:
 			lb_scroll.add_child(lb_box)
 		if _ui_lb_label:
 			_ui_lb_label.visible = false
-		_couch_lb.populate_view(lb_box, "wins", {
-			"wins": "SIEGE", "survived": "ÜBERLEBT",
-			"bumper": "BUMPER", "hexagon": "HEXAGON",
-			"hurdle": "HURDLE", "kernel": "KERNEL",
-			"escape_lava": "LAVA", "bowling": "BOWLING",
-			"harvest": "HARVEST", "laser_leap": "LASER", "signal_flag": "SIGNAL"
-		}, _rankings_eternal, -1, "survived")
+		if _rankings_eternal:
+			_couch_lb.populate_view(lb_box, "damped_win_rate", {
+				"win_rate": "SIEG-%", "wins": "SIEGE", "survived": "ÜBERLEBT"
+			}, true, -1, "wins")
+		else:
+			_couch_lb.populate_view(lb_box, "survived", {
+				"wins": "SIEGE", "survived": "ÜBERLEBT",
+				"bumper": "BUMPER", "hexagon": "HEXAGON",
+				"hurdle": "HURDLE", "kernel": "KERNEL",
+				"escape_lava": "LAVA", "bowling": "BOWLING",
+				"harvest": "HARVEST", "laser_leap": "LASER", "signal_flag": "SIGNAL"
+			}, false, -1, "wins", {"min_wins": 1})
 
 func _find_registry_entry(mode: Mode) -> Dictionary:
 	for mg in MINIGAMES:
