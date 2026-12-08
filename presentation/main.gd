@@ -58,7 +58,7 @@ const CrazyCutterAI = preload("res://core/crazy_cutter_ai.gd")
 const ArcadeArenaPicker = preload("res://addons/arcade_ui/arcade_arena_picker.gd")
 const ArcadeNav = preload("res://addons/arcade_ui/arcade_nav.gd")
 const ArcadeMenuShell = preload("res://addons/arcade_ui/arcade_menu_shell.gd")
-const ArcadeSplashOverlay = preload("res://addons/arcade_ui/arcade_splash_overlay.gd")
+const ArcadeLogoIntro = preload("res://addons/arcade_ui/arcade_logo_intro.gd")
 const ArcadePlayerCard = preload("res://addons/arcade_ui/arcade_player_card.gd")
 const ArcadeNameModal = preload("res://addons/arcade_ui/arcade_name_modal.gd")
 const ArcadePauseOverlay = preload("res://addons/arcade_ui/arcade_pause_overlay.gd")
@@ -263,7 +263,7 @@ var _fast_forward := false
 var _ff_btn: Button
 
 func _ready() -> void:
-	add_child(ArcadeSplashOverlay.new())
+	add_child(ArcadeLogoIntro.new())
 	_init_slot_defaults()
 	_setup_ui()
 	_show_lobby()
