@@ -311,6 +311,7 @@ func _setup_ui() -> void:
 
 	# --- ArcadeMenuShell ---
 	_ui_shell = ArcadeMenuShell.new("YARD PARTY")
+	_ui_shell.auto_lobby_music = false  # Spiel spielt eigene Menümusik (sonst laufen zwei Tracks gleichzeitig)
 	_ui_shell.apply_theme_preset(ArcadeTheme.Preset.RETRO_GOLD)
 	_canvas.add_child(_ui_shell)
 	_ui_shell.start_requested.connect(_start_selected_series)
