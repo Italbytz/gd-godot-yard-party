@@ -263,10 +263,43 @@ var _fast_forward := false
 var _ff_btn: Button
 
 func _ready() -> void:
-	add_child(ArcadeLogoIntro.new())
+	var has_qa_shot := false
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shot="):
+			has_qa_shot = true
+			break
+	if not has_qa_shot:
+		add_child(ArcadeLogoIntro.new())
 	_init_slot_defaults()
 	_setup_ui()
 	_show_lobby()
+	_handle_qa_cli_args()
+
+
+func _handle_qa_cli_args() -> void:
+	var shot_path := ""
+	var game_idx := -1
+	var wait_sec := 1.4
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--shot="):
+			shot_path = arg.substr(7)
+		elif arg.begins_with("--game="):
+			game_idx = int(arg.substr(7))
+		elif arg.begins_with("--wait="):
+			wait_sec = maxf(0.1, float(arg.substr(7)))
+	if shot_path.is_empty():
+		return
+	for i in range(4):
+		_slot_ctrls[i] = CtrlMode.AI
+	var idx := posmod(game_idx if game_idx >= 0 else 0, MINIGAMES.size())
+	_start_game(MINIGAMES[idx]["mode"])
+	await get_tree().create_timer(wait_sec).timeout
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	if img != null:
+		var err := img.save_png(shot_path)
+		print("[QA] Saved screenshot to %s (err=%d)" % [shot_path, err])
+	get_tree().quit(0)
 
 func _init_slot_defaults() -> void:
 	var defs := ArcadeDefaults.detect_slot_modes(4)
