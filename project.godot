@@ -33,3 +33,7 @@ locale/fallback="en"
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/gdUnit4/plugin.cfg")
+
+[rendering]
+
+textures/vram_compression/import_etc2_astc=true
